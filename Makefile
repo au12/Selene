@@ -24,6 +24,6 @@ test:           ## astronomy vs PyEphem, GMW-15 logic (JS · C++ · Python), C++
 	cd firmware/tests && ./render_host
 
 enclosure:      ## export STEP/STL/3MF (needs cadquery)
-	cd enclosure && $(PY) selene_enclosure.py
+	cd enclosure && $(PY) selene_enclosure.py && $(PY) export_viewer.py
 
 all: web faces test

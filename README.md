@@ -211,13 +211,17 @@ Builds with ESPHome 2026.11 (ESP-IDF 5.5): ~1.4 MB flash, ~94 KB static RAM.
 <p align="center"><img src="assets/clock-rear-exploded.png" width="520" alt="Exploded: back cover, retainer, display, lock ring, drum, crystal">&nbsp;<img src="assets/clock-crystal.png" width="420" alt="Domed crystal, profile"></p>
 
 Parametric CadQuery model in `enclosure/selene_enclosure.py`, exported as STEP / STL / 3MF in `enclosure/out/`:
-Ø146 × 62 mm drum (bezel + shell, printed face-down) with a **domed glass crystal** (Ø109.5 mm / 4 5/16" clock glass)
+Ø146 × 61.5 mm drum (bezel + shell, printed face-down) with a **domed glass crystal** (Ø109.5 mm / 4 5/16" clock glass)
 standing 11 mm proud of the face, like the GMW-15's. No glue or screws touch the crystal. Its dome sits
 self-centred on the aperture edge, and a printed lock ring threads in behind it, with 14 spring fingers that stop at a
 fixed 0.75 mm deflection. Behind that come a retainer ring that clamps the display onto its own shoulder through a
 foam gasket, a back cover with four 12 mm buttons + 12/24 pin hole + speaker grille + vents + cable notch, a 16 mm
 LIGHT/SNOOZE button on top, and a pedestal. **Print `fit_test_ring` + `lens_ring` first** and adjust the "measure me" values;
 `python selene_enclosure.py --check` prints the crystal clearances.
+
+Interactive assembly viewer: `enclosure/viewer/index.html` steps through the build, explodes the parts and cuts a
+live section through a spring finger. Serve the folder with any static server (`python -m http.server -d enclosure/viewer`);
+`python enclosure/export_viewer.py` refreshes its models after a geometry change.
 
 <p align="center"><img src="assets/clock-crystal-section.png" width="860" alt="Crystal capture, section"></p>
 

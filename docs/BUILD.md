@@ -34,7 +34,7 @@ collides. The model re-derives the seat, thread position, display shoulder and d
 
 | Part | Orientation | Notes |
 |---|---|---|
-| `fit_test_ring` | face down | **Print first** (~35 min, with `lens_ring`). It has the crystal seat, the lock-ring thread and the display shoulder: the crystal should sit centred on the aperture edge without touching the bore, the ring should spin in by hand and stop firmly, and the display should drop onto its shoulder with ≈0.5 mm play. |
+| `fit_test_ring` | face down | **Print first** (~35 min, with `lens_ring`). It has the crystal seat, the lock-ring thread and the display shoulder: the crystal should sit centred on the aperture edge without touching the bore, the ring should spin in by hand and stop firmly (all printed fits use `FIT_CLR` = 0.2 mm; raise it if the thread binds), and the display should drop onto its shoulder with ≈0.5 mm play. |
 | `bezel_body` | front face down | No supports needed; 3 walls, 15–20 % gyroid, 0.2 mm layers. The top button hole bridges fine. |
 | `lens_ring` | pads down (as exported) | **PETG or ASA preferred** (PLA works; it relaxes a little over time). No supports: each finger is a short bridge from its anchor to its pad. 0.2 mm layers, 3 perimeters, 100 % infill. |
 | `lens_ring_tool` | handle down | Spanner for the lock ring; any material, 15 % infill. |

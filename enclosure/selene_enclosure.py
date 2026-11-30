@@ -70,14 +70,15 @@ AP_D = 106.0           # front aperture = contact circle on the dome (shows the 
 LIP_AP = 1.6           # lip thickness at the aperture edge
 AP_CHAMFER = 0.6       # 45° chamfer on the front edge of the aperture
 SEAT_ANGLE = 15.0      # seat cone behind the contact edge; shallower than the dome so contact stays on the edge
-LENS_POCKET_R = 55.9   # bore around the crystal (≥ 0.9 mm radial air around the glass, nothing touches its edge)
+LENS_POCKET_R = 55.8   # bore around the crystal and ring fingers (fingers + FIT_CLR; glass edge has ≥ 1 mm air)
 
 # lock ring (lens_ring) — threads into the bezel behind the crystal
 THREAD_P = 2.5         # thread spacing; 2 starts → 5 mm advance per turn
 THREAD_STARTS = 2
 THREAD_H = 0.9         # thread depth (45° flanks → no supports, either part)
 THREAD_CREST = 0.35    # flat on crest and root
-THREAD_CLR = 0.25      # radial + axial clearance per flank (tune to your printer: 0.2–0.3)
+FIT_CLR = 0.2          # printed-fit clearance used throughout the crystal capture (well-tuned printer)
+THREAD_CLR = FIT_CLR   # radial + axial clearance per thread flank
 RING_THREAD_R = 59.6   # ring thread crest radius (Ø119.2)
 RING_L = 4.6           # ring height
 RING_CYL_IN = 56.3     # ring cylinder inner radius
@@ -147,9 +148,9 @@ def _lens_z(edge):
 Z_AP = LIP_AP                                              # contact circle (back edge of the aperture)
 Z_SEAT = Z_AP + (LENS_D / 2 + 0.2 - R_AP) * math.tan(math.radians(SEAT_ANGLE))
 _ZB = {e: _lens_z(e)["z_back"] for e in ("plane", "cyl", "radial")}
-LENS_TOL = 0.3                                             # glass-to-glass variation the ring still absorbs
-Z_REC = min(_ZB.values()) - LENS_TOL - LENS_PRELOAD - 0.3  # ring-clearance face in front of the thread
-Z_DISP = max(_ZB.values()) + LENS_TOL - LENS_PRELOAD + RING_L + 0.4   # display shoulder
+LENS_TOL = FIT_CLR                                         # crystal variation beyond your caliper numbers
+Z_REC = min(_ZB.values()) - LENS_TOL - LENS_PRELOAD - FIT_CLR   # ring-clearance face in front of the thread
+Z_DISP = max(_ZB.values()) + LENS_TOL - LENS_PRELOAD + RING_L + FIT_CLR   # display shoulder
 Z_LEDGE = Z_DISP + SEAT_DEPTH
 L_BODY = round(Z_LEDGE + CAVITY_DEPTH, 1)
 BEZEL_THREAD_MIN = RING_THREAD_R - THREAD_H + THREAD_CLR   # bezel crest (bore) radius

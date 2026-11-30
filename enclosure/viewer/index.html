@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selene crystal assembly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: watchmaker's service sheet, precise and calm.
+   IDEA: a moonlit exploded-assembly diagram you can turn in your hands.
+   PICTURE: the live 3D clock head, assembling part by part, with a section cut through a spring finger.
+   COLOUR and TYPE: night navy field, champagne drum, crystal teal accent; Michroma titles (Casio-like), Inter text.
+   LAYOUT: viewer dominant, step card beside it on wide screens, under it on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#0b0f19);--ink:light-dark(#171a21,#e9e6df);--mute:light-dark(#5d6170,#9aa0ae);
+--card:light-dark(#ffffff,#121828);--line:light-dark(#dcd8cf,#232b40);--gold:#c9a96a;--teal:#5fc4b8;--night:#0b0f19}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Michroma,Inter,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.15;margin:0}
+h1{font-size:clamp(22px,3.2vw,34px);text-wrap:balance}
+h2{font-size:19px;margin-bottom:8px}
+header{padding:22px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:var(--mute);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:0 max(4vw,16px) 28px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{height:min(64vh,560px)}}
+.stage{position:relative;height:min(72vh,720px);min-height:380px;border-radius:14px;overflow:hidden;
+background:radial-gradient(120% 90% at 50% 20%,#1c2640 0%,#0b0f19 62%,#06080e 100%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+#labels svg{position:absolute;inset:0;width:100%;height:100%}
+.lab.num{max-width:none;width:24px;height:24px;padding:0;display:grid;place-items:center;border-radius:50%;font-weight:600;background:#c9a96a;color:#171a21;border:0}
+#legend{display:none;margin:10px 0 0;padding-left:22px;font-size:14px;color:var(--mute)}
+.lab{position:absolute;max-width:190px;font-size:13px;line-height:1.3;color:#f2efe8;background:rgba(10,14,24,.82);
+border:1px solid rgba(201,169,106,.55);border-radius:8px;padding:5px 8px;transform:translate(-50%,-50%)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfd3dc;font-size:15px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#8b93a7}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);
+background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#171a21}
+.range{display:flex;align-items:center;gap:8px;padding:0 6px;color:var(--mute);font-size:14px}
+input[type=range]{accent-color:var(--gold);width:140px;height:44px}
+.steps{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 6px;margin-top:10px}
+.steps button{flex:none;scroll-snap-align:start;min-width:44px;font-size:14px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;align-self:start}
+.kicker{font-size:13px;color:var(--mute);margin-bottom:6px}
+aside p{margin:0 0 12px}
+aside ul{margin:0;padding-left:18px}aside li{margin:4px 0}
+.spec{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.spec div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:3px 0}
+.spec b{font-weight:600;text-align:right;margin-left:auto}
+.spec span{color:var(--mute)}
+footer{padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Selene: how the crystal goes in</h1>
+  <p>Ø109.5 mm domed glass, held by printed parts only. Step through the build, pull it apart, or cut it open.</p>
+</header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <div id="loading">Loading parts…</div>
+      <div id="labels"><svg id="leaders"></svg></div>
+      <div class="hint">Drag to orbit · scroll or pinch to zoom</div>
+    </div>
+    <div class="bar">
+      <button id="prev" aria-label="Previous step">◀ Prev</button>
+      <button id="play" aria-pressed="false">Play build</button>
+      <button id="next" aria-label="Next step">Next ▶</button>
+      <button id="sect" aria-pressed="false">Section</button>
+      <button id="close">Spring-finger close-up</button>
+      <label class="range">Explode <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+    </div>
+    <ol id="legend"></ol>
+    <div class="steps" id="steps" role="tablist" aria-label="Assembly steps"></div>
+  </section>
+  <aside aria-live="polite">
+    <div class="kicker" id="kicker">Step 1 of 9</div>
+    <h2 id="title">Overview</h2>
+    <div id="body"></div>
+    <div class="spec" id="spec"></div>
+  </aside>
+</main>
+<footer>Geometry exported from <code>enclosure/selene_enclosure.py</code> (au12/Selene). Fingers are drawn undeflected, with the pads just touching the glass; the final ~54° of ring rotation bends them 0.75 mm onto their stops.</footer>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const M = await (await fetch('models/meta.json')).json();
+const rad = d => d * Math.PI / 180;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 25; controls.zoomToCursor = true; controls.maxDistance = 1200;
+const key = new THREE.DirectionalLight(0xfff3df, 1.6); key.position.set(160, 260, -200); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, {left: -200, right: 200, top: 200, bottom: -200, far: 900});
+scene.add(key, new THREE.HemisphereLight(0xbcd0ff, 0x2a2216, 0.5));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({opacity: 0.35}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -95.3; ground.receiveShadow = true; scene.add(ground);
+
+// section plane through the clock axis, at an angle that passes through a finger pad near the top
+const cutA = rad(M.cut_deg), U = new THREE.Vector3(Math.cos(cutA), Math.sin(cutA), 0);
+const N = new THREE.Vector3(-Math.sin(cutA), Math.cos(cutA), 0);
+const clip = new THREE.Plane(N.clone(), 0);
+let sectionOn = false;
+const allMats = [];
+function mats(color, o = {}) {
+  const m = new THREE.MeshStandardMaterial({color, metalness: o.metal ?? 0.1, roughness: o.rough ?? 0.5, envMapIntensity: 0.8});
+  // cut faces: flat, lighter tint of the part colour, so a section reads like a drawing
+  const cap = new THREE.MeshBasicMaterial({color: new THREE.Color(o.cap ?? new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45)), side: THREE.BackSide});
+  if (o.opacity) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; cap.visible = false; }
+  allMats.push(m, cap); return [m, cap];
+}
+function solid(geo, color, o) {
+  const [m, cap] = mats(color, o), g = new THREE.Group();
+  const a = new THREE.Mesh(geo, m); a.castShadow = true; a.receiveShadow = true;
+  g.add(a, new THREE.Mesh(geo, cap)); return g;
+}
+// meshes: welded vertices quantised to 0.01 mm (int16) + triangle indices, base64 in JSON
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+const stl = async (n) => {
+  const j = await (await fetch(`models/${n}.json`)).json();
+  const q = new Int16Array(b64(j.pos)), pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) pos[i] = q[i] * j.scale;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(j.idx32 ? new Uint32Array(b64(j.idx)) : new Uint16Array(b64(j.idx)), 1));
+  return toCreasedNormals(g, rad(32));
+};
+const [bezelG, ringG, retG, coverG, standG, toolG, prof, faceBlob] = await Promise.all(
+  ['bezel', 'lens_ring', 'retainer', 'cover', 'stand', 'tool'].map(stl)
+  .concat([fetch('models/crystal.json').then(r => r.json()), fetch('models/face.jpg').then(r => r.blob())]));
+
+const P = {};
+P.bezel = solid(bezelG, 0xc9a96a, {metal: 0.35, rough: 0.42, cap: 0xf3e2b3});
+P.ring = solid(ringG, 0x34373e, {rough: 0.6, cap: 0x5b6474});
+P.tool = solid(toolG, 0xd96c3b, {rough: 0.55, opacity: 0.38});
+P.retainer = solid(retG, 0x8a8e96, {rough: 0.55});
+P.cover = solid(coverG, 0x1c1e22, {rough: 0.6});
+P.stand = solid(standG, 0x6b4026, {rough: 0.7});
+// crystal: lathe of the exact profile used by the CAD model
+const lathe = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 160);
+lathe.rotateX(Math.PI / 2);
+const glass = new THREE.MeshPhysicalMaterial({color: 0xe8fbf8, metalness: 0, roughness: 0.03, transmission: 1, thickness: 1.6,
+  ior: 1.52, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.3});
+const glassCut = new THREE.MeshStandardMaterial({color: 0x5fc4b8, roughness: 0.2, transparent: true, opacity: 0.8, side: THREE.DoubleSide});
+allMats.push(glass, glassCut);
+const crystalMesh = new THREE.Mesh(lathe, glass);
+P.crystal = new THREE.Group(); P.crystal.add(crystalMesh);
+// display module: glass + face, LCD frame, board
+P.display = new THREE.Group();
+const cyl = (r, h, z, color, o) => { const g = new THREE.CylinderGeometry(r, r, h, 128); g.rotateX(Math.PI / 2); g.translate(0, 0, z + h / 2); return solid(g, color, o); };
+P.display.add(cyl(M.GLASS_D / 2, M.RIM_T, 0, 0x07090d, {metal: 0.2, rough: 0.12}));
+const dispBack = new THREE.Group(); P.display.add(dispBack);
+dispBack.add(cyl(M.PANEL_FRAME_D / 2, 4.5, M.RIM_T, 0x3a3e46, {rough: 0.6}));
+dispBack.add(cyl(56, 1.6, M.RIM_T + 7, 0x1f4a33, {rough: 0.65}));
+const tex = new THREE.TextureLoader().load(URL.createObjectURL(faceBlob)); tex.colorSpace = THREE.SRGBColorSpace;
+const faceMat = new THREE.MeshBasicMaterial({map: tex, toneMapped: false}); allMats.push(faceMat);
+const face = new THREE.Mesh(new THREE.CircleGeometry(M.ACTIVE_D / 2, 128), faceMat);
+face.rotation.y = Math.PI; face.position.z = -0.03; P.display.add(face);
+// foam + retainer screws travel with the retainer
+P.retainer.add(cyl(62.5, M.FOAM_T, M.Z_DISP + M.RIM_T, 0x111111, {rough: 0.9}));
+for (let k = 0; k < 4; k++) {
+  const a = rad(45 + 90 * k), s = cyl(2.75, 3, M.Z_LEDGE + 2.6, 0x9aa0a8, {metal: 0.9, rough: 0.35});
+  s.position.set(Math.cos(a) * M.r_ins, Math.sin(a) * M.r_ins, 0); P.retainer.add(s);
+}
+for (const k in P) scene.add(P[k]);
+
+// home transforms and how each part arrives (from the open back, the stand from below)
+const HOME = {bezel: [0, 0, 0], crystal: [0, 0, 0], ring: [0, 0, M.ring_z], tool: [0, 0, M.ring_z + M.ring_L],
+  display: [0, 0, M.Z_DISP], retainer: [0, 0, 0], cover: [0, 0, 0], stand: [0, 0, 0]};
+const ENTRY = {crystal: [0, 0, 95], ring: [0, 0, 75], display: [0, 0, 90], retainer: [0, 0, 95], cover: [0, 0, 100], stand: [0, -70, 0]};
+const EXPL = {crystal: [0, 0, -70], ring: [0, 0, 80], tool: [0, 0, 80], display: [0, 0, 112], retainer: [0, 0, 140], cover: [0, 0, 175], stand: [0, -65, 0]};
+const ENGAGE = M.Z_DISP + 0.6 - M.ring_z;  // ring travel left when its thread meets the bezel thread
+const ringRot = dz => rad(M.ring_phi) + (Math.min(dz, ENGAGE) / M.lead) * Math.PI * 2;
+
+const V = (a, b, c) => new THREE.Vector3(a, b, c);
+const VIEWS = {
+  front: [V(0, -14, 18), V(250, 120, -300)], rear: [V(0, -8, 25), V(-270, 140, 290)],
+  over: [V(0, -20, 60), V(520, 170, -120)],
+  side: [V(0, -10, 20), V(-330, 40, -40)],
+  close: [U.clone().multiplyScalar(57).add(V(0, 0, 4.4)), U.clone().multiplyScalar(57).add(V(0, 0, 4.2)).addScaledVector(N, -420), 4.1],
+  cut: [V(0, -8, 22), U.clone().multiplyScalar(20).add(V(0, -8, 22)).addScaledVector(N, -330)]
+};
+const STEPS = [
+  {t: 'Overview', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], explode: 1, view: 'over',
+   b: '<p>Six printed parts and one off-the-shelf crystal. Nothing touching the glass is glued or screwed.</p><ul><li>The front lip centres the dome.</li><li>A threaded lock ring with spring fingers holds it from behind.</li><li>The display sits on its own shoulder behind the ring.</li></ul>',
+   spec: [['Crystal', 'Ø109.5 × 13.51 mm, 1.57 mm glass'], ['Drum', `Ø146 × ${M.L_BODY} mm`], ['Printed fits', '0.2 mm clearance']]},
+  {t: 'Drum', show: ['bezel'], view: 'rear',
+   b: '<p>Print the drum face-down, with no supports. Looking in from the back you can see, in order: the lock-ring thread, the display shoulder, and the ledge with four heat-set inserts for the retainer.</p>',
+   spec: [['Front aperture', 'Ø106: the crystal\'s contact edge'], ['Seat behind it', '15° cone'], ['Thread', '2-start, 45° flanks, 5 mm/turn']]},
+  {t: 'Drop in the crystal', show: ['bezel', 'crystal'], anim: 'crystal', view: 'rear',
+   b: '<p>Set the drum face-down on a towel, with a spacer under the rim so the dome hangs clear. Drop the crystal in dome-first.</p><p>A sphere sitting in a circle can only rest centred, so it settles onto the aperture edge on its own. The 15° seat behind that edge keeps the glass edge clear of everything.</p>',
+   spec: [['Glass edge to plastic', '≥ 0.31 mm air'], ['Bore around glass', '1 mm radial air']]},
+  {t: 'Screw in the lock ring', show: ['bezel', 'crystal', 'ring', 'tool'], anim: 'ring', view: 'rear',
+   b: '<p>Put the ring in pads-first and turn it with the printed spanner. It catches within half a turn.</p><p>When the pads meet the glass, turn about 1/6 turn more until it <b>stops firmly</b>. That stop is a printed shelf over each finger tip, so the clamp force is the same every time and never depends on how hard you turn.</p>',
+   spec: [['Fingers', '14, bent 0.75 mm at the stop'], ['Clamp', '≈14 N total, opposite the lip contact'], ['Ring', 'PETG/ASA preferred, pads down, no supports']]},
+  {t: 'Seat the display', show: ['bezel', 'crystal', 'ring', 'display'], anim: 'display', view: 'rear',
+   b: '<p>Lay the panel face-down onto its shoulder behind the ring. It touches neither the crystal nor the ring, so it can come out later without disturbing the crystal.</p>',
+   spec: [['Display face', `${M.Z_DISP.toFixed(1)} mm behind the front`], ['Ring to display', '≥ 0.2 mm']]},
+  {t: 'Retainer', show: ['bezel', 'crystal', 'ring', 'display', 'retainer'], anim: 'retainer', view: 'rear',
+   b: '<p>Stick the foam strip on the back of the display rim, add the retainer and snug its four M3 screws evenly. These screws clamp the display only; the crystal is already locked in.</p>',
+   spec: [['Screws', '4 × M3 × 8 into inserts'], ['Gasket', '1.5 mm foam']]},
+  {t: 'Back cover', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover'], anim: 'cover', view: 'rear',
+   b: '<p>Wire the buttons and speaker, route the USB-C cable through the bottom notch, and close up with four countersunk M3 screws.</p>', spec: [['Screws', '4 × M3 × 8 countersunk']]},
+  {t: 'Stand', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], anim: 'stand', view: 'front',
+   b: '<p>Set the drum on the pedestal and drive two M3 × 10 screws down through the drum floor into the stand.</p>', spec: [['Screws', '2 × M3 × 10']]},
+  {t: 'Finished', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], view: 'side',
+   b: '<p>The dome stands about 11 mm proud of the face, like the GMW-15\'s crystal. Turn on <b>Section</b> to see the whole stack, or open the spring-finger close-up.</p>',
+   spec: [['Dome proud of face', `${M.apex.toFixed(1)} mm`], ['Drum depth', `${M.L_BODY} mm`]]}
+];
+const LABELS = [
+  [53, M.Z_AP, 'Dome rests on the Ø106 edge: self-centring', 210, 95],
+  [54.95, M.Z_AP + 0.52, '15° seat: the glass edge never touches', 230, -20],
+  [53.6, M.ring_z, 'Pad on the rim back (1 of 14)', 20, 175],
+  [55.75, M.ring_z + 3.95, 'Stop shelf: fingers bend 0.75 mm, then stop', -230, 120],
+  [59.35, M.ring_z + 2.4, '2-start thread, 0.2 mm clearance', 170, -150],
+  [62.2, M.Z_DISP + 0.6, 'Display rests on its own shoulder', -210, -150]
+];
+
+let step = 0, closeUp = false, anim = null, camAnim = null, explode = 0, playTimer = null;
+const stepsEl = document.getElementById('steps');
+stepsEl.innerHTML = STEPS.map((s, i) => `<button role="tab" data-i="${i}" title="${s.t}">${i + 1}</button>`).join('');
+
+function place(k, f = 1) {        // f: 1 = arrived, 0 = at entry position
+  const h = HOME[k], e = ENTRY[k === 'tool' ? 'ring' : k] || [0, 0, 0], x = EXPL[k] || [0, 0, 0], o = P[k];
+  o.position.set(h[0] + e[0] * (1 - f) + x[0] * explode, h[1] + e[1] * (1 - f) + x[1] * explode, h[2] + e[2] * (1 - f) + x[2] * explode);
+  if (k === 'ring') o.rotation.z = ringRot(e[2] * (1 - f));
+  if (k === 'tool') o.rotation.z = ringRot(e[2] * (1 - f)) + rad(360 / 14 / 2);   // prongs sit in the ring's notches
+}
+function layout() {
+  const s = STEPS[step];
+  for (const k in P) {
+    P[k].visible = s.show.includes(k) && !(closeUp && ['retainer', 'cover', 'stand'].includes(k));
+    if (P[k].visible) place(k, anim && (anim.k === k || (k === 'tool' && anim.k === 'ring')) ? anim.f : 1);
+  }
+}
+function flyTo(name) {
+  const [t, p0, fov = 32] = VIEWS[name], k = name === 'close' ? 1 : Math.max(1, 1.05 / camera.aspect);   // keep the width in frame on tall screens
+  const p = t.clone().add(p0.clone().sub(t).multiplyScalar(k));
+  camAnim = {t0: performance.now(), ft: controls.target.clone(), fp: camera.position.clone(), t, p, ff: camera.fov, fov}; }
+function go(i, opts = {}) {
+  step = (i + STEPS.length) % STEPS.length; const s = STEPS[step];
+  explode = s.explode ?? 0; document.getElementById('explode').value = explode;
+  anim = s.anim && !opts.noAnim ? {k: s.anim, t0: performance.now(), f: 0} : null;
+  if (!closeUp) flyTo(sectionOn && s.view !== 'rear' ? 'cut' : s.view);
+  document.getElementById('kicker').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  document.getElementById('title').textContent = s.t;
+  document.getElementById('body').innerHTML = s.b;
+  document.getElementById('spec').innerHTML = (s.spec || []).map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  stepsEl.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === step));
+  stepsEl.children[step].scrollIntoView({block: 'nearest', inline: 'nearest'});
+  dispBack.visible = !closeUp;
+  layout();
+}
+function setSection(on) {
+  sectionOn = on; document.getElementById('sect').setAttribute('aria-pressed', on);
+  for (const m of allMats) { m.clippingPlanes = on ? [clip] : []; m.needsUpdate = true; }
+  crystalMesh.material = on ? glassCut : glass;
+  ground.visible = !on;
+}
+stepsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stopPlay(); closeUp = false; go(+b.dataset.i); } });
+document.getElementById('prev').onclick = () => { stopPlay(); closeUp = false; go(step - 1); };
+document.getElementById('next').onclick = () => { stopPlay(); closeUp = false; go(step + 1); };
+document.getElementById('sect').onclick = () => { setSection(!sectionOn); if (!sectionOn) closeUp = false; flyTo(sectionOn ? 'cut' : STEPS[step].view); };
+document.getElementById('close').onclick = () => {
+  stopPlay(); closeUp = true; setSection(true); go(STEPS.length - 1, {noAnim: true}); flyTo('close');
+};
+document.getElementById('explode').oninput = e => { explode = +e.target.value; closeUp = false; layout(); };
+function stopPlay() { clearInterval(playTimer); playTimer = null; document.getElementById('play').setAttribute('aria-pressed', false); document.getElementById('play').textContent = 'Play build'; }
+document.getElementById('play').onclick = () => {
+  if (playTimer) return stopPlay();
+  closeUp = false; setSection(false); go(1);
+  document.getElementById('play').setAttribute('aria-pressed', true); document.getElementById('play').textContent = 'Pause';
+  playTimer = setInterval(() => { if (step >= STEPS.length - 1) return stopPlay(); go(step + 1); }, 3600);
+};
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') document.getElementById('next').click(); if (e.key === 'ArrowLeft') document.getElementById('prev').click(); });
+
+// leader labels for the close-up
+const labWrap = document.getElementById('labels'), svg = document.getElementById('leaders');
+const labEls = LABELS.map(l => { const d = document.createElement('div'); d.className = 'lab'; d.textContent = l[2]; labWrap.appendChild(d); return d; });
+document.getElementById('legend').innerHTML = LABELS.map(l => `<li>${l[2]}</li>`).join('');
+function drawLabels(W, H) {
+  const show = closeUp && sectionOn && !camAnim, narrow = W < 600;
+  document.getElementById('legend').style.display = show && narrow ? 'block' : 'none';
+  let lines = '';
+  LABELS.forEach((l, i) => {
+    const el = labEls[i]; el.style.display = show ? 'block' : 'none'; if (!show) return;
+    const p = U.clone().multiplyScalar(l[0]).add(V(0, 0, l[1])).project(camera);
+    const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H, s = Math.min(W / 910, H / 648, 1);
+    const lx = Math.max(100, Math.min(W - 100, x + l[3] * s)), ly = Math.max(24, Math.min(H - 24, y + l[4] * s));
+    el.classList.toggle('num', narrow); el.textContent = narrow ? i + 1 : l[2];
+    if (narrow) { el.style.left = x + (i % 2 ? 16 : -16) + 'px'; el.style.top = y + 'px'; return; }
+    el.style.left = lx + 'px'; el.style.top = ly + 'px';
+    lines += `<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#c9a96a" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="3.5" fill="#5fc4b8" stroke="#0b0f19"/>`;
+  });
+  svg.innerHTML = lines;
+}
+
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fit() {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())) {
+    renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+  }
+  return [W, H];
+}
+function frame(now) {
+  const [W, H] = fit();
+  if (anim) { const t = reduce ? 1 : Math.min(1, (now - anim.t0) / 2200); anim.f = ease(t); layout(); if (t >= 1) { anim = null; layout(); } }
+  if (camAnim) {
+    const t = reduce ? 1 : Math.min(1, (now - camAnim.t0) / 1100), e = ease(t);
+    controls.target.lerpVectors(camAnim.ft, camAnim.t, e); camera.position.lerpVectors(camAnim.fp, camAnim.p, e);
+    camera.fov = camAnim.ff + (camAnim.fov - camAnim.ff) * e; camera.updateProjectionMatrix();
+    if (t >= 1) camAnim = null;
+  }
+  controls.update(); renderer.render(scene, camera); drawLabels(W, H);
+  requestAnimationFrame(frame);
+}
+fit();
+const [t0, p0] = VIEWS.over; controls.target.copy(t0); camera.position.copy(t0.clone().add(p0.clone().sub(t0).multiplyScalar(Math.max(1, 1.05 / camera.aspect))));
+document.getElementById('loading').remove();
+const m = /^#step-(\d)$/.exec(location.hash);
+go(m ? +m[1] - 1 : 0, {noAnim: !!m});
+if (location.hash === '#close-up') document.getElementById('close').click();
+if (location.hash === '#section') { setSection(true); flyTo('cut'); }
+requestAnimationFrame(frame);
+window.__ready = true;
+}
+</script>
+</body>
+</html>
