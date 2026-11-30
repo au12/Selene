@@ -2,8 +2,10 @@
 
     python export_viewer.py          # run after selene_enclosure.py; writes viewer/models/*.json
 
-Meshes are stored as JSON (vertices welded and quantised to 0.01 mm as int16, triangle indices, both base64) so any
-static host serves them. The crystal is sent as its exact profile and lathed in the browser.
+Writes viewer/index.html: template.html with every mesh, the crystal profile and the face image inlined, so the page
+is one self-contained file that works from any host, a sandboxed frame, or file:// (only Three.js comes from a CDN).
+Meshes are welded, quantised to 0.01 mm as int16 and base64'd with their triangle indices; the crystal is sent as its
+exact profile and lathed in the browser.
 """
 import base64
 import json
@@ -16,10 +18,11 @@ import numpy as np
 import selene_enclosure as S
 
 HERE = Path(__file__).parent
-OUT, MODELS = HERE / "out", HERE / "viewer" / "models"
+OUT, VIEWER = HERE / "out", HERE / "viewer"
+FACE = HERE.parent / "assets" / "face-arc.png"
 
 
-def mesh_json(shape, name, tol=0.04, ang=0.2):
+def mesh_json(shape, tol=0.04, ang=0.2):
     verts, tris = shape.tessellate(tol, ang)
     v = np.array([(p.x, p.y, p.z) for p in verts])
     q = np.round(v / 0.01).astype(np.int32)
@@ -27,22 +30,22 @@ def mesh_json(shape, name, tol=0.04, ang=0.2):
     t = inv.reshape(-1)[np.array(tris, dtype=np.int64)]
     t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
     idx = t.astype(np.uint16 if len(uq) < 65536 else np.uint32)
-    (MODELS / f"{name}.json").write_text(json.dumps(dict(
-        scale=0.01, count=int(len(uq)), idx32=bool(idx.dtype == np.uint32),
-        pos=base64.b64encode(uq.astype(np.int16).tobytes()).decode(), idx=base64.b64encode(idx.tobytes()).decode())))
+    return dict(scale=0.01, count=int(len(uq)), idx32=bool(idx.dtype == np.uint32),
+                pos=base64.b64encode(uq.astype(np.int16).tobytes()).decode(), idx=base64.b64encode(idx.tobytes()).decode())
 
 
 def main():
-    MODELS.mkdir(parents=True, exist_ok=True)
     load = lambda n: cq.importers.importStep(str(OUT / f"{n}.step")).val()
-    mesh_json(load("bezel_body"), "bezel")
-    mesh_json(load("lens_ring"), "lens_ring", 0.02, 0.15)                     # local coords, placed by the page
-    mesh_json(load("retainer_ring").translate(cq.Vector(0, 0, S.Z_LEDGE)), "retainer")
-    mesh_json(load("back_cover").translate(cq.Vector(0, 0, S.L_BODY - S.COVER_T)), "cover", 0.06, 0.3)
-    mesh_json(load("stand").translate(cq.Vector(0, -(34 + S.R_OUT - 12), S.L_BODY / 2 - 22)), "stand")
     tool = load("lens_ring_tool")
     h = tool.BoundingBox().zlen
-    mesh_json(tool.rotate((0, 0, 0), (1, 0, 0), 180).translate(cq.Vector(0, 0, h)), "tool", 0.06, 0.3)  # prongs at z=0
+    meshes = {
+        "bezel": mesh_json(load("bezel_body")),
+        "lens_ring": mesh_json(load("lens_ring"), 0.02, 0.15),                  # local coords, placed by the page
+        "retainer": mesh_json(load("retainer_ring").translate(cq.Vector(0, 0, S.Z_LEDGE))),
+        "cover": mesh_json(load("back_cover").translate(cq.Vector(0, 0, S.L_BODY - S.COVER_T)), 0.06, 0.3),
+        "stand": mesh_json(load("stand").translate(cq.Vector(0, -(34 + S.R_OUT - 12), S.L_BODY / 2 - 22))),
+        "tool": mesh_json(tool.rotate((0, 0, 0), (1, 0, 0), 180).translate(cq.Vector(0, 0, h)), 0.06, 0.3),  # prongs at z=0
+    }
 
     # crystal profile (r, z) in clock coordinates
     z = S._lens_z(S.LENS_EDGE)
@@ -54,7 +57,7 @@ def main():
     for q in front + back:
         if not pts or math.dist(q, pts[-1]) > 1e-6:
             pts.append(q)
-    (MODELS / "crystal.json").write_text(json.dumps([[round(r, 3), round(zz, 3)] for r, zz in pts]))
+    crystal = [[round(r, 3), round(zz, 3)] for r, zz in pts]
 
     # placement: ring drawn with its pads just touching the glass, rotated so its thread sits centred in the bezel's,
     # and the section plane chosen to pass through a finger pad near the top
@@ -69,8 +72,17 @@ def main():
                 L_BODY=S.L_BODY, ring_z=zb, ring_L=S.RING_L, ring_phi=phi, cut_deg=cut, lead=lead,
                 preload=S.LENS_PRELOAD, R_OUT=S.R_OUT, PANEL_FRAME_D=S.PANEL_FRAME_D, r_ins=(S.R_SEAT + S.R_IN) / 2,
                 Z_AP=S.Z_AP, R_AP=S.R_AP, Z_REC=S.Z_REC, apex=-za, FOAM_T=S.FOAM_T, R_SEAT=S.R_SEAT)
-    (MODELS / "meta.json").write_text(json.dumps({k: round(v, 3) for k, v in meta.items()}, indent=0))
-    print("viewer models →", MODELS)
+    from io import BytesIO
+    from PIL import Image
+    buf = BytesIO()
+    Image.open(FACE).convert("RGB").save(buf, "JPEG", quality=88)
+    data = dict(meta={k: round(v, 3) for k, v in meta.items()}, crystal=crystal, meshes=meshes,
+                face=base64.b64encode(buf.getvalue()).decode())
+    blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    page = (VIEWER / "template.html").read_text()
+    page = page.replace("<body>\n", '<body>\n<script type="application/json" id="selene-data">' + blob + "</script>\n", 1)
+    (VIEWER / "index.html").write_text(page)
+    print(f"viewer → {VIEWER / 'index.html'} ({len(page) // 1024} KB)")
 
 
 if __name__ == "__main__":

@@ -220,8 +220,8 @@ LIGHT/SNOOZE button on top, and a pedestal. **Print `fit_test_ring` + `lens_ring
 `python selene_enclosure.py --check` prints the crystal clearances.
 
 Interactive assembly viewer: `enclosure/viewer/index.html` steps through the build, explodes the parts and cuts a
-live section through a spring finger. Serve the folder with any static server (`python -m http.server -d enclosure/viewer`);
-`python enclosure/export_viewer.py` refreshes its models after a geometry change.
+live section through a spring finger. It's one self-contained file, so you can open it straight from disk or any host;
+`python enclosure/export_viewer.py` rebuilds it from `viewer/template.html` after a geometry change.
 
 <p align="center"><img src="assets/clock-crystal-section.png" width="860" alt="Crystal capture, section"></p>
 
