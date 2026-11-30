@@ -19,17 +19,25 @@ Expect one evening of printing and an hour of assembly.
 | 10 | Adhesive foam strip, 1.5–2 mm thick, ~5 mm wide | 0.4 m | gasket between retainer and the glass rim | $5 |
 | 11 | USB-C cable (right-angle plug recommended) + 5 V / 2 A supply | 1 | | $8 |
 | 12 | Felt pads Ø10–15 mm | 2 | under the stand | |
+| 13 | **Domed clock crystal, Ø109.5 mm (4 5/16")**, ≈1.6 mm glass, ≈13.5 mm overall height | 1 | held by the printed lock ring — no glue, no screws | $10–15 |
 | — | Speaker | — | use the one in the box (8 Ω 2 W, PH2.0), or any Ø28–40 mm 8 Ω 1–2 W | |
 | — | Filament | ~300 g | drum in silk champagne/gold or matte black; stand in wood-fill or walnut | |
 
 Optional: an anti-glare matte screen protector cut to Ø126 mm, which makes the panel look like a printed dial.
 
+Using a different crystal? Enter its diameter, rim thickness and overall height (lying dome-down on the desk, apex to
+top of rim) in the **measure me** block and run `python selene_enclosure.py --check`: it prints the clearance of every
+contact for all three common rim finishes (flat, ground-to-diameter, square-to-dome) and refuses to export if anything
+collides. The model re-derives the seat, thread position, display shoulder and drum depth from those three numbers.
+
 ## Printing
 
 | Part | Orientation | Notes |
 |---|---|---|
-| `fit_test_ring` | face down | **Print first** (~20 min). The display should drop in with ≈0.5 mm play and sit flat on the lip. |
+| `fit_test_ring` | face down | **Print first** (~35 min, with `lens_ring`). It has the crystal seat, the lock-ring thread and the display shoulder: the crystal should sit centred on the aperture edge without touching the bore, the ring should spin in by hand and stop firmly, and the display should drop onto its shoulder with ≈0.5 mm play. |
 | `bezel_body` | front face down | No supports needed; 3 walls, 15–20 % gyroid, 0.2 mm layers. The top button hole bridges fine. |
+| `lens_ring` | pads down (as exported) | **PETG or ASA preferred** (PLA works; it relaxes a little over time). No supports: each finger is a short bridge from its anchor to its pad. 0.2 mm layers, 3 perimeters, 100 % infill. |
+| `lens_ring_tool` | handle down | Spanner for the lock ring; any material, 15 % infill. |
 | `retainer_ring` | flange down | |
 | `back_cover` | outer face down | Labels are debossed; a 0.4 mm nozzle resolves them at 0.12–0.16 mm first layers. |
 | `stand` | base down | Wood-fill PLA looks great here; sand the saddle lightly. |
@@ -60,7 +68,7 @@ amplifier enable 53, backlight PWM 26, LCD reset 27, ESP32-C6 SDIO 14–19 + res
 
 ## Assembly
 
-1. **Inserts.** Heat-set 4 inserts into the ledge behind the glass seat, 4 into the back bosses, 2 into the stand saddle.
+1. **Inserts.** Heat-set 4 inserts into the ledge behind the display seat, 4 into the back bosses, 2 into the stand saddle.
 2. **Buttons.** Mount the 16 mm button in the top hole (nut inside) and the four 12 mm buttons in the back cover
    (rear view, left→right: SET · MODE · REV · FWD). Hot-glue the 6×6 tactile behind the 12/24 hole so a paperclip
    presses it.
@@ -68,10 +76,17 @@ amplifier enable 53, backlight PWM 26, LCD reset 27, ESP32-C6 SDIO 14–19 + res
 4. **Speaker.** Plug into the board's `SPK` header and press it into the locating ring on the back cover
    (a dot of glue keeps it from buzzing).
 5. **Flash first** (it's easier with the board on the bench): see *Firmware* below.
-6. **Display.** Stick the foam strip around the back of the glass rim (outside the LCD frame). Lay the panel face-down into
-   the bezel, add the retainer ring, and tighten the 4 screws evenly until snug. Do not over-tighten; the foam does the clamping.
-7. **Stand.** Put the drum on the stand and drive the 2 × M3 × 10 screws from inside the drum into the stand.
-8. **Close.** Route the USB-C cable through the bottom notch, plug the button jumpers onto the header, and fit the back
+6. **Crystal.** Clean both faces of the dome. Set the drum face-down on a soft towel, with a ~20 mm spacer under the
+   rim so the dome hangs clear, and drop the crystal in dome-first: it settles centred on the aperture edge. Put
+   `lens_ring` in pads-first, start the thread (2-start, so it catches within half a turn) and screw it down with
+   `lens_ring_tool` until the pads touch the glass, then about 1/6 turn more until it **stops firmly**. That stop is the
+   printed travel limit, not the glass: every finger is then bent exactly 0.75 mm (≈14 N in total), so the crystal can't
+   rattle, can't be pushed in, and isn't strained. To remove the crystal, unscrew the ring. Nothing is glued.
+7. **Display.** Stick the foam strip around the back of the glass rim (outside the LCD frame). Lay the panel face-down onto
+   its shoulder behind the lock ring, add the retainer ring, and tighten the 4 screws evenly until snug. Do not over-tighten:
+   the foam does the clamping. The display never touches the crystal or its ring, so it can come out on its own.
+8. **Stand.** Put the drum on the stand and drive the 2 × M3 × 10 screws from inside the drum into the stand.
+9. **Close.** Route the USB-C cable through the bottom notch, plug the button jumpers onto the header, and fit the back
    cover with the 4 countersunk screws.
 
 ## Firmware
