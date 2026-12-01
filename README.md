@@ -14,7 +14,7 @@ with original faces drawn for it. The same face artwork and the same module logi
 | | |
 |---|---|
 | **Web simulator** (`web/`, `dist/`) | Single 210 KB offline page. Three models (Arc wristwatch, Desk clock, Noir night clock) under a domed crystal, real buttons, WebAudio piezo beeps, time machine, city presets, live sky panel, GMW-15 logic vs modern comparison and a log for readings from a real watch. Ships as a Docker image for Unraid. |
-| **ESPHome clock** (`firmware/`, `enclosure/`) | Waveshare ESP32-P4 4" round 720×720 touch panel in a 3D-printed drum. Faces switch live (swipe or Home Assistant), physical SET/MODE/REV/FWD + LIGHT/SNOOZE buttons, speaker, auto-dimming, and moon/sun data published to Home Assistant. |
+| **ESPHome clock** (`firmware/`, `enclosure/`) | Waveshare ESP32-P4 4" round 720×720 touch panel in a 3D-printed, GMQ-100-shaped case (four parts, no screws). Faces switch live (swipe or Home Assistant), physical SET/MODE/REV/FWD + LIGHT/SNOOZE buttons, speaker, auto-dimming, and moon/sun data published to Home Assistant. |
 
 ---
 
@@ -160,7 +160,7 @@ an HTTPS reverse proxy:
 
 ## The clock
 
-<p align="center"><img src="assets/clock-desk.png" width="420" alt="Desk face in the printed enclosure">&nbsp;<img src="assets/clock-noir.png" width="420" alt="Noir face"></p>
+<p align="center"><img src="assets/clock-desk.png" width="420" alt="Desk face in the printed case">&nbsp;<img src="assets/clock-noir.png" width="420" alt="Noir face"></p>
 
 ### Display — ranked recommendation
 
@@ -208,22 +208,26 @@ Builds with ESPHome 2026.11 (ESP-IDF 5.5): ~1.4 MB flash, ~94 KB static RAM.
 
 ### Enclosure
 
-<p align="center"><img src="assets/clock-rear-exploded.png" width="520" alt="Exploded: back cover, retainer, display, lock ring, drum, crystal">&nbsp;<img src="assets/clock-crystal.png" width="420" alt="Domed crystal, profile"></p>
+<p align="center"><img src="assets/clock-exploded.png" width="560" alt="Exploded: body, display, seat ring, crystal, bezel, bar key">&nbsp;<img src="assets/clock-crystal.png" width="300" alt="Domed crystal, profile"></p>
 
-Parametric CadQuery model in `enclosure/selene_enclosure.py`, exported as STEP / STL / 3MF in `enclosure/out/`:
-Ø146 × 61.5 mm drum (bezel + shell, printed face-down) with a **domed glass crystal** (Ø109.5 mm / 4 5/16" clock glass)
-standing 11 mm proud of the face, like the GMW-15's. No glue or screws touch the crystal. Its dome sits
-self-centred on the aperture edge, and a printed lock ring threads in behind it, with 14 spring fingers that stop at a
-fixed 0.75 mm deflection. Behind that come a retainer ring that clamps the display onto its own shoulder through a
-foam gasket, a back cover with four 12 mm buttons + 12/24 pin hole + speaker grille + vents + cable notch, a 16 mm
-LIGHT/SNOOZE button on top, and a pedestal. **Print `fit_test_ring` + `lens_ring` first** and adjust the "measure me" values;
-`python selene_enclosure.py --check` prints the crystal clearances.
+Parametric CadQuery model in `enclosure/selene_enclosure.py`, exported print-ready (STEP / STL / 3MF) in
+`enclosure/out/`. Proportions follow the Casio GMQ-100: a Ø138 × 55 mm rolled "puck" (depth 0.40 D, edge roll ≈0.1 D),
+a wide flat foot (0.66 D), a bar key on top, and a **domed glass crystal** (Ø109.5 mm / 4 5/16" clock glass) standing
+11 mm proud of the bezel.
+
+**Four printed parts, no screws, no inserts, no tools.** The one-piece `body` (printed back-down) carries the foot,
+the rolled back with the four 12 mm buttons, 12/24 pin, speaker and cable slot, and the bracket for the `key`. Everything
+else loads from the front: display on its ledge, foam strip, `seat_ring`, crystal. Then the `bezel` screws on by hand
+and stops at the seam. That hard stop squeezes the foam the same 0.5 mm every time, so the crystal is cushioned and held
+all the way round between the bezel lip (on the dome's front face) and a continuous rib on the seat ring (on its back
+face). Those two contacts are placed so the spacing between them is fixed by the glass itself, whichever way its rim
+was ground. `python selene_enclosure.py --check` prints the stack for all three rim finishes at ±0.2 mm.
 
 Interactive assembly viewer: `enclosure/viewer/index.html` steps through the build, explodes the parts and cuts a
-live section through a spring finger. It's one self-contained file, so you can open it straight from disk or any host;
-`python enclosure/export_viewer.py` rebuilds it from `viewer/template.html` after a geometry change.
+live section through the crystal stack. It's one self-contained file, so you can open it straight from disk or any
+host; `python enclosure/export_viewer.py` rebuilds it from `viewer/template.html` after a geometry change.
 
-<p align="center"><img src="assets/clock-crystal-section.png" width="860" alt="Crystal capture, section"></p>
+<p align="center"><img src="assets/clock-crystal-section.png" width="760" alt="Crystal stack, section"></p>
 
 Full bill of materials, wiring and assembly: **[docs/BUILD.md](docs/BUILD.md)**.
 

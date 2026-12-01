@@ -1,32 +1,31 @@
-"""Selene desk clock enclosure — parametric CadQuery model.
+"""Selene desk clock enclosure — parametric CadQuery model, after the Casio GMQ-100 "Moon Graph".
 
-    python selene_enclosure.py            # exports STEP + STL + 3MF for every part into ./out
-    python selene_enclosure.py --check    # prints the lens-capture clearance report only
+    python selene_enclosure.py            # exports STEP + STL + 3MF for every part into ./out (print-oriented)
+    python selene_enclosure.py --check    # prints the crystal/stack clearance report only
 
-Design: a round "drum" head (front bezel + shell in one piece, printed face-down) carrying a domed glass crystal
-(Ø109.5 mm clock glass, 4 5/16") in front of the display, a retainer ring that clamps the display by its glass rim
-through a foam gasket, a back cover with four 12 mm panel buttons + 12/24 pinhole + speaker grille + cable notch,
-a 16 mm LIGHT/SNOOZE button on top, and a pedestal stand. Display, cover and stand use M3 screws into brass
-heat-set inserts; the crystal uses NO glue and NO fasteners:
+Four printed parts, no screws, no inserts, no tools:
 
-  * Front: the dome's outer face rests on the sharp edge of the Ø106 front aperture, with a 15° seat behind it. A
-    sphere sitting in a circle is self-centring, so the lip alone fixes the crystal radially, and nothing touches
-    the glass edge.
-  * Back: `lens_ring` threads into the bezel behind the crystal (2-start, 45° flanks, prints without support). Its
-    14 spring fingers press the back of the glass rim through pads; a printed stop shelf over each finger tip
-    limits travel to LENS_PRELOAD, so "screw it in until it stops" always gives the same, safe clamp force,
-    whatever the glass tolerance. The front and back contacts sit almost opposite each other, so the glass
-    is squeezed, not bent.
-  * The display then drops in behind the ring onto its own shoulder, so it never loads the crystal, and it can
-    be removed without disturbing the crystal.
+  body       one piece, printed back-down: rolled back, integral GMQ-style foot, top bar-key bracket, rear buttons,
+             speaker, display ledge and the thread the bezel screws onto. Everything loads from the front.
+  bezel      the whole front roll plus the crystal lip; screws on by hand until it bottoms on the seam (hard stop:
+             the seam always closes flush and the stack compression is always the same).
+  seat_ring  sits on the display's foam strip and carries the crystal on a continuous rib.
+  key        the GMQ bar key on top; snaps in from outside over a 12×12 tactile switch.
+
+Stack, front to back: bezel lip → crystal → seat-ring rib → seat ring → foam strip → display → body ledge.
+The foam is the only spring: it takes up every tolerance and cushions the glass, which is held all the way round
+by two continuous contacts, never by points, plastic springs or screws.
+
+The lip touches the dome's FRONT face at r = AP_D/2 and the rib touches its BACK face at r ≈ 51.3, just inside
+where a plane-cut rim begins. Spherical-shell geometry then makes the distance between those two contacts the same
+(within ~0.1 mm) whichever way the rim was finished (flat, ground to diameter, or square to the dome), so the glass
+you measured fits without knowing how its edge was ground. `--check` proves it for all three at ±FIT_CLR.
 
 Board: Waveshare ESP32-P4-WIFI6-Touch-LCD-4C (round cover glass Ø126, active area Ø101.5).
-!! Measure YOUR module and crystal and adjust the "measure me" values before printing the shell. Print
-   `fit_test_ring` first (≈35 min): it carries the crystal seat, the lock-ring thread and the display shoulder.
 
-Coordinates: clock axis = Z (front face at z=0, back at z=+L_BODY), +Y = top of the clock.
-Looking at the FRONT (from -Z), +X is the viewer's LEFT. Back-cover features are laid out in
-"rear view" coordinates (looking from +Z, +X to the right), which is what you see when wiring.
+Coordinates: clock axis = Z (front face of the bezel at z=0, back at z=+L_BODY), +Y = top of the clock.
+Looking at the FRONT (from -Z), +X is the viewer's LEFT; looking at the back (from +Z), +X is to the right, which is
+how the back features are laid out (what you see when wiring).
 """
 import math
 import sys
@@ -37,72 +36,88 @@ import cadquery as cq
 # ───────────────────────────── measure me ─────────────────────────────
 GLASS_D = 126.0        # display cover-glass outline diameter
 ACTIVE_D = 101.5       # visible LCD area diameter
-RIM_T = 2.2            # thickness of the module at its outer rim (glass only, if the LCD frame is smaller)
-PANEL_FRAME_D = 114.0  # diameter of the LCD frame / anything behind the glass rim (retainer clears this)
-FOAM_T = 1.5           # compressed thickness of the foam gasket between retainer and glass
+RIM_T = 2.2            # display glass thickness at its rim
+PANEL_FRAME_D = 114.0  # LCD frame behind the glass; nothing of the module may sit outside this behind the glass
+FOAM_T = 1.5           # free thickness of the adhesive foam strip between seat ring and display glass
+FOAM_COMP = 0.5        # designed compression of that strip with the bezel screwed home
 
 LENS_D = 109.5         # domed crystal: outside diameter (4 5/16" clock glass)
 LENS_T = 1.57          # crystal: glass thickness at the rim
 LENS_H = 13.51         # crystal: overall height lying dome-down on a flat surface (apex → top of rim)
-# How the rim is finished decides where the back of the glass sits. The model is checked against all three and
-# the ring's travel covers them all; this only picks the shape drawn for the reference crystal.
-LENS_EDGE = "plane"    # "plane" (flat ring in the rim plane) · "cyl" (ground to diameter) · "radial" (square to the dome)
+LENS_EDGE = "plane"    # rim finish drawn for the reference crystal only: "plane" · "cyl" · "radial" (all are checked)
 
-# ───────────────────────────── design parameters ──────────────────────
-R_OUT = 73.0           # drum outer radius (Ø146)
-WALL = 3.2
-COVER_T = 3.2
-REBATE = 2.0           # back rebate widening for the cover
-INSERT_D = 4.0         # M3 heat-set insert hole (typical 4.0–4.2)
-INSERT_L = 5.0
-M3_CLEAR = 3.4
-TOP_BTN_D = 16.2       # 16 mm momentary push button (LIGHT/SNOOZE)
-REAR_BTN_D = 12.2      # 12 mm momentary push buttons
-REAR_BTN_PITCH = 24.0
-REAR_BTN_Y = -22.0
-SPEAKER_D = 40.0       # speaker pocket (the kit speaker or any Ø28–40 mm 8Ω speaker)
-SEAT_CLR = 0.5         # radial clearance around the display glass
-SEAT_DEPTH = 7.0       # display seat depth behind its shoulder
-CAVITY_DEPTH = 46.4    # display ledge → back face (unchanged from the flat-front drum: same room for the board)
+# ───────────────────────────── GMQ-100 proportions ────────────────────
+R_OUT = 69.0           # body radius (Ø138: crystal 0.79 D; the GMQ's ~0.83 D is limited here by the Ø126 display)
+L_BODY = 55.0          # depth, bezel face → back (0.40 D, as the GMQ)
+R_ROLL = 13.0          # front and back edge roll (≈0.1 D); the first 45° of each is a chamfer so it prints flat
+WALL = 3.0
+FOOT_W = 91.0          # foot width (0.66 D)
+FOOT_DROP = 3.3        # foot bottom below the body circle (≈0.025 D)
+FOOT_R = 6.0           # foot corner and blend radius
+KEY_W, KEY_D, KEY_RISE = 36.0, 13.0, 5.5   # bar key: width (0.26 D), depth, height above the body top
+KEY_ZC = 30.5          # key centre, depth from the front face
 
-# crystal seat (front lip)
-AP_D = 106.0           # front aperture = contact circle on the dome (shows the Ø101.5 active area + a thin ring)
+# ───────────────────────────── crystal capture ────────────────────────
+FIT_CLR = 0.2          # printed-fit clearance throughout (well-tuned printer)
+AP_D = 107.0           # bezel aperture = contact circle on the dome's front face
 LIP_AP = 1.6           # lip thickness at the aperture edge
-AP_CHAMFER = 0.6       # 45° chamfer on the front edge of the aperture
-SEAT_ANGLE = 15.0      # seat cone behind the contact edge; shallower than the dome so contact stays on the edge
-LENS_POCKET_R = 55.8   # bore around the crystal and ring fingers (fingers + FIT_CLR; glass edge has ≥ 1 mm air)
+AP_CHAMFER = 0.6
+SEAT_ANGLE = 15.0      # seat cone behind the contact edge; shallower than the dome, so the glass edge never touches
+LENS_POCKET_R = 55.6   # bore around the crystal edge
+Z_POCKET = 2.6         # bezel material in front of the seat ring's flange
+SR_IN, RIB_IN, RIB_OUT, RIB_H = 50.9, 51.0, 51.5, 0.5    # seat ring bore and its contact rib
+SR_OUT = 62.0          # seat ring outside radius
+SR_MIN_T = 0.9         # thinnest seat-ring section, under the glass edge
+DISP_CLR = 0.3         # radial clearance around the display glass
 
-# lock ring (lens_ring) — threads into the bezel behind the crystal
-THREAD_P = 2.5         # thread spacing; 2 starts → 5 mm advance per turn
+# ───────────────────────────── bezel thread ───────────────────────────
+THREAD_P = 2.5         # thread spacing; 2 starts → 5 mm per turn
 THREAD_STARTS = 2
-THREAD_H = 0.9         # thread depth (45° flanks → no supports, either part)
-THREAD_CREST = 0.35    # flat on crest and root
-FIT_CLR = 0.2          # printed-fit clearance used throughout the crystal capture (well-tuned printer)
-THREAD_CLR = FIT_CLR   # radial + axial clearance per thread flank
-RING_THREAD_R = 59.6   # ring thread crest radius (Ø119.2)
-RING_L = 4.6           # ring height
-RING_CYL_IN = 56.3     # ring cylinder inner radius
-FINGERS = 14
-FINGER_IN = 52.8       # finger inner radius (just hidden behind the aperture lip)
-FINGER_OUT = 55.6
-PAD_LAND = 54.3        # pads are flat from FINGER_IN to here, then 45° away from the glass
-PAD_H = 1.5            # pads stand this far proud of the finger bodies
-FINGER_T = 1.4         # finger thickness (PLA ≈ 19 MPa at full preload; PETG/ASA ≈ 11 MPa)
-LENS_PRELOAD = 0.75    # finger deflection when the ring is screwed home against its stops (≈ 14 N total)
-NOTCHES = 6            # notches in the ring's back for lens_ring_tool
-NOTCH_R0 = 56.9        # notch inner radius (the stop shelves end at RING_CYL_IN + 0.3)
+THREAD_H = 0.9         # depth (45° flanks: no supports for either part)
+THREAD_CREST = 0.35
+THREAD_L = 4.5         # engaged length, in front of the seam
+BODY_THREAD_ROOT = 64.9
 
-R_SEAT = GLASS_D / 2 + SEAT_CLR
-R_IN = R_OUT - WALL
+# ───────────────────────────── electronics ────────────────────────────
+REAR_BTN_D = 12.2      # 12 mm momentary panel buttons
+REAR_BTN_PITCH = 24.0
+REAR_BTN_Y = -14.0
+PIN_XY = (48.0, -14.0) # 12/24 pinhole (6×6 tactile behind it)
+SPEAKER_D = 40.0
+SPEAKER_Y = 18.0
+SWITCH_W, SWITCH_H = 12.0, 5.0   # top key switch: 12×12 tactile, total height incl. plunger (12×12×5 low profile)
+
+# ───────────────────────────── derived ────────────────────────────────
 R_AP = AP_D / 2
+Z_AP = LIP_AP
+Z_SEAT = Z_AP + (LENS_D / 2 + 0.2 - R_AP) * math.tan(math.radians(SEAT_ANGLE))
+SEAM = R_ROLL                                # bezel / body seam (end of the front roll)
+Z_BACKROLL = L_BODY - R_ROLL
+R_IN = R_OUT - WALL
+R_DISP = GLASS_D / 2 + DISP_CLR
+BODY_THREAD_CREST = BODY_THREAD_ROOT + THREAD_H
+BZ_THREAD_MIN = BODY_THREAD_ROOT + FIT_CLR   # bezel (internal) thread crest
+BZ_THREAD_MAJ = BODY_THREAD_CREST + FIT_CLR
+Y_FLOOR = R_IN - 3.0 - SWITCH_H              # key switch seat; switch top = Y_FLOOR + SWITCH_H
 OUT = Path(__file__).parent / "out"
+EDGES = ("plane", "cyl", "radial")
+S45 = math.sin(math.radians(45))
+
+
+def roll_r(z):
+    """Outer radius of the front roll at depth z (45° chamfer, then the arc to R_OUT)."""
+    c = R_OUT - R_ROLL
+    z45 = R_ROLL * (1 - S45)
+    if z <= z45:
+        return c + R_ROLL * S45 - z45 + z
+    if z >= R_ROLL:
+        return R_OUT
+    return c + math.sqrt(R_ROLL ** 2 - (R_ROLL - z) ** 2)
 
 
 # ───────────────────────────── crystal geometry ───────────────────────
 def lens_profiles():
-    """Sphere radius and back-of-rim depth for each rim finish, from LENS_D / LENS_T / LENS_H.
-
-    Depths are measured backwards from the dome apex. Returns {edge: dict}."""
+    """Sphere radius and back-of-rim shape for each rim finish, from LENS_D / LENS_T / LENS_H (depths from apex)."""
     a, t, H = LENS_D / 2, LENS_T, LENS_H
 
     def solve(f, lo=a + t + 0.5, hi=2000.0):
@@ -112,349 +127,337 @@ def lens_profiles():
         return (lo + hi) / 2
 
     out = {}
-    for edge in ("plane", "cyl", "radial"):
-        if edge == "plane":           # rim face lies in the rim plane: H is the outer sag
+    for edge in EDGES:
+        if edge == "plane":            # rim face lies in the rim plane: H is the outer sag
             Ro = (a * a + H * H) / (2 * H)
-        elif edge == "cyl":           # cylindrical edge: H reaches the inner edge corner at r = a
+        elif edge == "cyl":            # ground to diameter: H reaches the inner edge corner at r = a
             Ro = solve(lambda R: R - math.sqrt((R - t) ** 2 - a * a) - H)
-        else:                         # edge square to the glass: inner corner at r = a·Ri/Ro
+        else:                          # edge square to the glass: inner corner at r = a·Ri/Ro
             Ro = solve(lambda R: R - (R - t) * math.sqrt(1 - (a / R) ** 2) - H)
         Ri = Ro - t
-        outer = lambda r, Ro=Ro: Ro - math.sqrt(Ro * Ro - r * r)          # depth of the outer face
-        inner = lambda r, Ro=Ro, Ri=Ri: Ro - math.sqrt(Ri * Ri - r * r)   # depth of the inner face
+        outer = lambda r, Ro=Ro: Ro - math.sqrt(Ro * Ro - r * r)
+        inner = lambda r, Ro=Ro, Ri=Ri: Ro - math.sqrt(Ri * Ri - r * r)
         if edge == "plane":
-            r_back = math.sqrt(Ri * Ri - (Ro - H) ** 2)        # inner face meets the rim plane here
+            r_back = math.sqrt(Ri * Ri - (Ro - H) ** 2)
             back = lambda r, r_back=r_back, inner=inner: inner(r) if r < r_back else H
             r_max = a
         elif edge == "cyl":
             back, r_max = inner, a
         else:
             back, r_max = inner, a * Ri / Ro
-        out[edge] = dict(Ro=Ro, Ri=Ri, outer=outer, inner=inner, back=back, r_back_max=r_max)
+        out[edge] = dict(Ro=Ro, Ri=Ri, outer=outer, inner=inner, back=back, r_max=r_max)
     return out
 
 
-def _lens_z(edge):
-    """Bezel-z of the apex and of the back contact (pad land) for one rim finish, crystal resting on the lip."""
-    p = lens_profiles()[edge]
+_LP = lens_profiles()
+
+
+def glass(edge):
+    """Absolute z of the crystal's surfaces with its dome resting on the bezel lip."""
+    p = _LP[edge]
     z_apex = Z_AP - p["outer"](R_AP)
-    rs = [FINGER_IN + i * (min(PAD_LAND, p["r_back_max"]) - FINGER_IN) / 40 for i in range(41)]
-    z_back = z_apex + max(p["back"](r) for r in rs)       # flat pads touch the rearmost point under them
-    z_edge_front = z_apex + p["outer"](LENS_D / 2)
-    z_edge_back = z_apex + (p["back"](p["r_back_max"]) if edge != "plane" else LENS_H)
-    return dict(z_apex=z_apex, z_back=z_back, z_edge_front=z_edge_front, z_edge_back=z_edge_back, p=p)
+    back = lambda r: z_apex + p["back"](min(r, p["r_max"]))
+    z_rib = max(back(RIB_IN + i * (RIB_OUT - RIB_IN) / 20) for i in range(21))   # rearmost point over the rib
+    return dict(p=p, z_apex=z_apex, back=back, outer=lambda r: z_apex + p["outer"](r), z_rib=z_rib)
 
 
-Z_AP = LIP_AP                                              # contact circle (back edge of the aperture)
-Z_SEAT = Z_AP + (LENS_D / 2 + 0.2 - R_AP) * math.tan(math.radians(SEAT_ANGLE))
-_ZB = {e: _lens_z(e)["z_back"] for e in ("plane", "cyl", "radial")}
-LENS_TOL = FIT_CLR                                         # crystal variation beyond your caliper numbers
-Z_REC = min(_ZB.values()) - LENS_TOL - LENS_PRELOAD - FIT_CLR   # ring-clearance face in front of the thread
-Z_DISP = max(_ZB.values()) + LENS_TOL - LENS_PRELOAD + RING_L + FIT_CLR   # display shoulder
-Z_LEDGE = Z_DISP + SEAT_DEPTH
-L_BODY = round(Z_LEDGE + CAVITY_DEPTH, 1)
-BEZEL_THREAD_MIN = RING_THREAD_R - THREAD_H + THREAD_CLR   # bezel crest (bore) radius
-BEZEL_THREAD_MAJ = RING_THREAD_R + THREAD_CLR
+_G = {e: glass(e) for e in EDGES}
+Z_RIB_MIN = min(g["z_rib"] for g in _G.values())
+Z_RIB_MAX = max(g["z_rib"] for g in _G.values())
+Z_RIB_NOM = (Z_RIB_MIN + Z_RIB_MAX) / 2
+
+
+def _seat_top():
+    """Seat-ring top surface (depth below the rib top) clearing every rim finish, glass up to 0.3 off-centre."""
+    pts, n, r1 = [], 24, LENS_POCKET_R - FIT_CLR
+    for i in range(n + 1):
+        r = RIB_OUT + (r1 - RIB_OUT) * i / n
+        u = max(g["back"](min(r + 0.3, g["p"]["r_max"], LENS_D / 2)) - g["z_rib"] for g in _G.values())
+        pts.append((r, max(u, 0.0) + 0.25))
+    return pts
+
+
+SEAT_TOP = _seat_top()
+U_FLANGE = (Z_POCKET + FIT_CLR) - (Z_RIB_MIN - FIT_CLR)        # flange top, depth below the rib top
+SR_H = max(max(u for _, u in SEAT_TOP) + SR_MIN_T, U_FLANGE + 1.4)
+Z_DISP = Z_RIB_NOM + SR_H + (FOAM_T - FOAM_COMP)              # display glass front
+Z_LEDGE = Z_DISP + RIM_T                                      # display glass back rests here
+Z_SPIGOT = Z_DISP                                             # body spigot front face
+Z_THREAD0 = SEAM - THREAD_L
 
 
 # ───────────────────────────── helpers ────────────────────────────────
 def _revolve(pts) -> cq.Workplane:
-    """Revolve a closed (r, z) polygon about the clock axis."""
     return cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
 
 def _helix_band(r_in, r_out, w_in, w_out, z0, length):
-    """Helical trapezoid band(s): THREAD_STARTS starts, lead = THREAD_P·starts, from z0 for `length`."""
+    """Helical trapezoid band(s): THREAD_STARTS starts, lead = THREAD_P·starts."""
     lead = THREAD_P * THREAD_STARTS
     prof_pts = [(r_in, -w_in / 2), (r_out, -w_out / 2), (r_out, w_out / 2), (r_in, w_in / 2)]
     band = None
     for k in range(THREAD_STARTS):
         path = cq.Wire.makeHelix(pitch=lead, height=length, radius=r_in)
-        prof = cq.Workplane("XZ").polyline(prof_pts).close()
-        s = prof.sweep(cq.Workplane().add(path), isFrenet=True)
+        s = cq.Workplane("XZ").polyline(prof_pts).close().sweep(cq.Workplane().add(path), isFrenet=True)
         s = s.rotate((0, 0, 0), (0, 0, 1), 360.0 / THREAD_STARTS * k).translate((0, 0, z0))
         band = s if band is None else band.union(s)
     return band
 
 
-def bezel_body() -> cq.Workplane:
-    body = cq.Workplane("XY").circle(R_OUT).extrude(L_BODY)
-    body = body.faces("<Z").edges().chamfer(1.6)
-    # aperture (front chamfer is 45°: prints face-down without support)
-    body = body.cut(cq.Workplane("XY").workplane(offset=-1).circle(R_AP).extrude(Z_DISP + 2))
-    body = body.cut(_revolve([(R_AP - 0.01, -0.01), (R_AP + AP_CHAMFER, -0.01), (R_AP - 0.01, AP_CHAMFER + 0.01)]))
-    # crystal seat: contact edge → 15° cone → pocket; ring clearance in front of the thread; thread bore
-    body = body.cut(_revolve([
-        (R_AP - 0.5, Z_AP), (R_AP, Z_AP), (LENS_D / 2 + 0.2, Z_SEAT), (LENS_POCKET_R, Z_SEAT),
-        (LENS_POCKET_R, Z_REC), (BEZEL_THREAD_MIN, Z_REC), (BEZEL_THREAD_MIN, Z_DISP + 0.01),
-        (R_AP - 0.5, Z_DISP + 0.01),
-    ]))
-    # lock-ring thread grooves (internal), open at the display shoulder so the ring enters from the back
-    w_in = THREAD_P - THREAD_CREST
-    groove = _helix_band(BEZEL_THREAD_MIN - 0.05, BEZEL_THREAD_MAJ, w_in + 0.05 * 2, THREAD_CREST + 2 * THREAD_CLR,
-                         Z_REC - THREAD_P * THREAD_STARTS, Z_DISP - Z_REC + 2 * THREAD_P * THREAD_STARTS)
-    groove = groove.intersect(cq.Workplane("XY").workplane(offset=Z_REC).circle(BEZEL_THREAD_MAJ + 1)
-                              .extrude(Z_DISP - Z_REC + 0.5))
-    body = body.cut(groove)
-    body = body.cut(_revolve([(BEZEL_THREAD_MIN - 0.01, Z_DISP + 0.01), (BEZEL_THREAD_MAJ + 0.2, Z_DISP + 0.01),
-                              (BEZEL_THREAD_MIN - 0.01, Z_DISP - (BEZEL_THREAD_MAJ + 0.2 - BEZEL_THREAD_MIN))]))
-    # display seat and main cavity
-    body = body.cut(cq.Workplane("XY").workplane(offset=Z_DISP).circle(R_SEAT).extrude(SEAT_DEPTH))
-    body = body.cut(cq.Workplane("XY").workplane(offset=Z_LEDGE).circle(R_IN).extrude(L_BODY))
-    # back rebate for the cover
-    body = body.cut(cq.Workplane("XY").workplane(offset=L_BODY - COVER_T).circle(R_IN + REBATE).extrude(COVER_T + 1))
-    # retainer-ring inserts in the ledge (4x)
-    r_ins = (R_SEAT + R_IN) / 2
-    body = body.cut(
-        cq.Workplane("XY").workplane(offset=Z_LEDGE - INSERT_L)
-        .polarArray(r_ins, 45, 360, 4).circle(INSERT_D / 2).extrude(INSERT_L + 0.1)
-    )
-    # back-cover bosses with inserts (4x at 45° so the bottom cable notch stays clear)
-    boss_r = R_IN - 3.0
-    boss = (cq.Workplane("XY").workplane(offset=L_BODY - COVER_T - 12)
-            .polarArray(boss_r, 45, 360, 4).circle(4.2).extrude(12))
-    body = body.union(boss)
-    body = body.cut(
-        cq.Workplane("XY").workplane(offset=L_BODY - COVER_T - INSERT_L - 1)
-        .polarArray(boss_r, 45, 360, 4).circle(INSERT_D / 2).extrude(INSERT_L + 2)
-    )
-    # top LIGHT/SNOOZE button hole (radial, mid-cavity)
-    z_btn = (Z_LEDGE + L_BODY - COVER_T) / 2
-    body = body.cut(cq.Workplane("XZ", origin=(0, R_OUT + 1, z_btn)).circle(TOP_BTN_D / 2).extrude(WALL + 3))
-    body = body.cut(cq.Workplane("XZ", origin=(0, R_OUT + 0.6, z_btn)).rect(26, 26).extrude(0.9))
-    # stand screws through the bottom wall (2x)
-    for x in (-22.0, 22.0):
-        body = body.cut(cq.Workplane("XZ", origin=(x, -R_OUT + 6, L_BODY * 0.5)).circle(M3_CLEAR / 2).extrude(-10))
-    # cable notch at the bottom of the back rim (USB-C)
-    body = body.cut(cq.Workplane("XY").workplane(offset=L_BODY - 9).center(0, -R_OUT + 2).rect(18, 10).extrude(10))
-    return body
+def _halfspace(origin, normal, size=600):
+    """Solid filling the side of the plane (origin, normal) that the normal points into."""
+    pl = cq.Plane(origin=origin, xDir=(1, 0, 0), normal=normal)
+    return cq.Workplane(pl).rect(size, size).extrude(size)
 
 
-def lens_ring() -> cq.Workplane:
-    """Crystal lock ring. Local coords: front (pads) at z=0, print this way up (pads on the bed).
+def _rrect_xz(w, d, r, y0, h, zc):
+    """Rounded rectangle in the XZ plane (w along x, d along z, centred on x=0, z=zc), extruded +Y from y0 by h."""
+    sk = cq.Sketch().rect(w, d).vertices().fillet(r)
+    return cq.Workplane("XZ", origin=(0, y0, zc)).placeSketch(sk).extrude(-h)
 
-    Each finger is a tangential cantilever: anchored to the threaded cylinder at one end, a pad under its free
-    end. The finger body bridges from anchor to pad (≈15 mm bridge), so it prints flat with no support. A shelf
-    on the cylinder wall above every finger tip is the travel stop."""
+
+def _roll_profile(wp, z0, sign):
+    """Append a 45°-chamfer-then-arc roll to a profile path, from (R_OUT, z0) towards the face at z0 + sign·R_ROLL."""
+    c = R_OUT - R_ROLL
+    a = math.radians(22.5)
+    mid = (c + R_ROLL * math.cos(a), z0 + sign * R_ROLL * math.sin(a))
+    p45 = (c + R_ROLL * S45, z0 + sign * R_ROLL * S45)
+    return (wp.threePointArc(mid, p45)
+            .lineTo(p45[0] - (R_ROLL - R_ROLL * S45), z0 + sign * R_ROLL))
+
+
+# ───────────────────────────── parts ──────────────────────────────────
+def bezel() -> cq.Workplane:
+    """Front roll + crystal lip + internal thread. Clock coords = print pose (face down)."""
+    z_step = Z_SPIGOT - FIT_CLR - 0.1
+    wp = cq.Workplane("XZ").moveTo(BZ_THREAD_MAJ + 0.3, SEAM).lineTo(R_OUT, SEAM)
+    wp = _roll_profile(wp, SEAM, -1)                                  # roll to the front face at z = 0
+    prof = (wp.lineTo(R_AP + AP_CHAMFER, 0).lineTo(R_AP, AP_CHAMFER).lineTo(R_AP, Z_AP)
+            .lineTo(LENS_D / 2 + 0.2, Z_SEAT).lineTo(LENS_POCKET_R, Z_SEAT).lineTo(LENS_POCKET_R, Z_POCKET)
+            .lineTo(SR_OUT + FIT_CLR, Z_POCKET).lineTo(SR_OUT + FIT_CLR, z_step).lineTo(BZ_THREAD_MIN, z_step)
+            .lineTo(BZ_THREAD_MIN, SEAM).close())
+    bz = prof.revolve(360, (0, 0, 0), (0, 1, 0))
     lead = THREAD_P * THREAD_STARTS
-    r_root = RING_THREAD_R - THREAD_H
-    cyl = cq.Workplane("XY").circle(r_root).circle(RING_CYL_IN).extrude(RING_L)
-    w_root = THREAD_P - THREAD_CREST
-    ridge = _helix_band(r_root - 0.05, RING_THREAD_R, w_root + 0.1, THREAD_CREST, -lead, RING_L + 2 * lead)
-    # trim to the ring height with a 45° lead-in on the front (the end that enters the bezel first)
-    env = _revolve([(r_root - 0.5, 0), (r_root, 0), (RING_THREAD_R + 0.01, THREAD_H + 0.01),
-                    (RING_THREAD_R + 0.01, RING_L), (r_root - 0.5, RING_L)])
-    ring = cyl.union(ridge.intersect(env))
-
-    r_mid = (FINGER_IN + FINGER_OUT) / 2
-    pitch = 360.0 / FINGERS
-    a_anchor = math.degrees(4.5 / r_mid)
-    a_slot = math.degrees(1.2 / r_mid)
-    a_pad = math.degrees(4.0 / r_mid)
-    f_lo, f_hi = PAD_H, PAD_H + FINGER_T
-
-    def sector(r0, r1, a0, a1, z0, z1):
-        sk = (cq.Sketch().arc((r0 * math.cos(math.radians(a0)), r0 * math.sin(math.radians(a0))),
-                              (r0 * math.cos(math.radians((a0 + a1) / 2)), r0 * math.sin(math.radians((a0 + a1) / 2))),
-                              (r0 * math.cos(math.radians(a1)), r0 * math.sin(math.radians(a1))))
-              .segment((r1 * math.cos(math.radians(a1)), r1 * math.sin(math.radians(a1))))
-              .arc((r1 * math.cos(math.radians((a0 + a1) / 2)), r1 * math.sin(math.radians((a0 + a1) / 2))),
-                   (r1 * math.cos(math.radians(a0)), r1 * math.sin(math.radians(a0))))
-              .close().assemble())
-        return cq.Workplane("XY").workplane(offset=z0).placeSketch(sk).extrude(z1 - z0)
-
-    # one finger set at angle 0, then pattern
-    a0 = 0.0
-    a_f1 = a0 + a_anchor
-    a_end = a0 + pitch - a_slot
-    anchor = sector(FINGER_IN, RING_CYL_IN + 0.3, a0, a_f1, f_lo, f_hi)
-    # 45° gusset under the anchor, outside the glass (prints the anchor's overhang)
-    gusset = _revolve([(LENS_D / 2 + 0.45, f_lo), (RING_CYL_IN + 0.3, f_lo),
-                       (RING_CYL_IN + 0.3, f_lo - (RING_CYL_IN + 0.3 - LENS_D / 2 - 0.45))])
-    gusset = gusset.intersect(sector(FINGER_IN, RING_CYL_IN + 0.3, a0, a_f1, 0, f_lo))
-    finger = sector(FINGER_IN, FINGER_OUT, a_f1 - 0.2, a_end, f_lo, f_hi)
-    pad = sector(FINGER_IN, FINGER_OUT, a_end - a_pad, a_end, 0, f_lo + 0.01)
-    # pad face: flat land to PAD_LAND, then 45° away from the glass
-    pad_relief = _revolve([(PAD_LAND, -0.01), (FINGER_OUT + 1, -0.01), (FINGER_OUT + 1, FINGER_OUT + 1 - PAD_LAND)])
-    pad = pad.cut(pad_relief)
-    # travel stop: shelf over the finger tip, 45° underside; finger's outer top corner lands on it at LENS_PRELOAD
-    z_stop = f_hi + LENS_PRELOAD - (RING_CYL_IN - FINGER_OUT)
-    shelf = sector(FINGER_OUT - 0.6, RING_CYL_IN + 0.3, a_end - a_pad - 0.5, a_end + 0.3, z_stop, RING_L)
-    shelf = shelf.cut(_revolve([(FINGER_OUT - 0.61, z_stop - 0.01), (RING_CYL_IN, z_stop - 0.01),
-                                (FINGER_OUT - 0.61, z_stop + RING_CYL_IN - FINGER_OUT + 0.6)]))
-    one = anchor.union(gusset).union(finger).union(pad).union(shelf)
-    for k in range(FINGERS):
-        ring = ring.union(one.rotate((0, 0, 0), (0, 0, 1), pitch * k))
-    # tool notches in the back of the cylinder wall only (outside NOTCH_R0, so they never touch a stop shelf)
-    for k in range(NOTCHES):
-        n = (cq.Workplane("XY").workplane(offset=RING_L - 1.2).center((NOTCH_R0 + RING_THREAD_R + 1) / 2, 0)
-             .rect(RING_THREAD_R + 1 - NOTCH_R0, 3.2).extrude(2))
-        ring = ring.cut(n.rotate((0, 0, 0), (0, 0, 1), 360.0 / NOTCHES * k + pitch / 2))
-    return ring
+    groove = _helix_band(BZ_THREAD_MIN - 0.05, BZ_THREAD_MAJ, THREAD_P - THREAD_CREST + 0.1,
+                         THREAD_CREST + 2 * FIT_CLR, Z_THREAD0 - lead, THREAD_L + 2 * lead)
+    groove = groove.intersect(cq.Workplane("XY").workplane(offset=Z_THREAD0).circle(BZ_THREAD_MAJ + 1)
+                              .extrude(THREAD_L + 1))
+    bz = bz.cut(groove)
+    bz = bz.cut(_revolve([(BZ_THREAD_MIN - 0.01, SEAM + 0.01), (BZ_THREAD_MAJ + 0.31, SEAM + 0.01),
+                          (BZ_THREAD_MIN - 0.01, SEAM - (BZ_THREAD_MAJ + 0.3 - BZ_THREAD_MIN))]))   # lead-in
+    return bz
 
 
-def lens_ring_tool() -> cq.Workplane:
-    """Spanner for lens_ring: reaches in from the open back of the drum. Print handle-down."""
-    reach = L_BODY - (Z_DISP - 0.4) + 12          # ring back face → past the drum's back face
-    r0, r1 = NOTCH_R0 + 0.2, BEZEL_THREAD_MIN - 0.45
-    handle = cq.Workplane("XY").circle(r1).extrude(4).edges().fillet(1.2)
-    handle = handle.cut(cq.Workplane("XY").polarArray(r1 * 0.55, 0, 360, 6).circle(9).extrude(4))
-    legs = (cq.Workplane("XY").workplane(offset=4).polarArray((r0 + r1) / 2, 0, 360, 3).rect(r1 - r0, 9)
-            .extrude(reach - 7))
-    band = cq.Workplane("XY").workplane(offset=reach - 3).circle(r1).circle(r0).extrude(3)
-    prongs = (cq.Workplane("XY").workplane(offset=reach).polarArray((r0 + r1) / 2, 0, 360, NOTCHES)
-              .rect(r1 - r0, 2.8).extrude(1.0))
-    return handle.union(legs).union(band).union(prongs)
+def seat_ring() -> cq.Workplane:
+    """Crystal seat with a continuous rib; floats on the display's foam strip. Clock coords (rib top at Z_RIB_NOM)."""
+    z0 = Z_RIB_NOM
+    pts = [(SR_IN, z0 + RIB_H), (RIB_IN, z0 + RIB_H), (RIB_IN, z0), (RIB_OUT, z0)]
+    pts += [(r, z0 + u) for r, u in SEAT_TOP]
+    r_fl = LENS_POCKET_R - FIT_CLR
+    pts += [(r_fl, z0 + U_FLANGE), (SR_OUT - 0.4, z0 + U_FLANGE), (SR_OUT, z0 + U_FLANGE + 0.4),
+            (SR_OUT, z0 + SR_H), (SR_IN, z0 + SR_H)]
+    return _revolve(pts)
 
 
-def retainer_ring() -> cq.Workplane:
-    """Clamps the display by its glass rim (foam gasket between) onto its shoulder. Flange bolts to the ledge."""
-    nose_l = SEAT_DEPTH - RIM_T - FOAM_T
-    flange = cq.Workplane("XY").circle(R_IN - 0.4).circle(PANEL_FRAME_D / 2 + 1.0).extrude(2.6)
-    nose = cq.Workplane("XY").workplane(offset=-nose_l).circle(R_SEAT - 0.5).circle(PANEL_FRAME_D / 2 + 1.0).extrude(nose_l)
-    ring = flange.union(nose)
-    r_ins = (R_SEAT + R_IN) / 2
-    ring = ring.cut(cq.Workplane("XY").workplane(offset=-1).polarArray(r_ins, 45, 360, 4).circle(M3_CLEAR / 2).extrude(5))
-    # FPC / cable relief at the bottom
-    ring = ring.cut(cq.Workplane("XY").workplane(offset=-nose_l - 1).center(0, -(R_SEAT - 4)).rect(36, 14).extrude(nose_l + 4))
-    return ring
+def body() -> cq.Workplane:
+    """Body with foot, back, key bracket and the bezel thread. Clock coords (exported back-down)."""
+    zb = Z_BACKROLL
+    wp = (cq.Workplane("XZ").moveTo(0, Z_SPIGOT).lineTo(BODY_THREAD_ROOT - 0.4, Z_SPIGOT)
+          .lineTo(BODY_THREAD_ROOT, Z_SPIGOT + 0.4).lineTo(BODY_THREAD_ROOT, SEAM)
+          .lineTo(R_OUT, SEAM).lineTo(R_OUT, zb))
+    envelope = _roll_profile(wp, zb, +1).lineTo(0, L_BODY).close().revolve(360, (0, 0, 0), (0, 1, 0))
+    b = envelope
+    # bezel thread (external), 45° lead-in at the front
+    lead = THREAD_P * THREAD_STARTS
+    ridge = _helix_band(BODY_THREAD_ROOT - 0.05, BODY_THREAD_CREST, THREAD_P - THREAD_CREST + 0.1, THREAD_CREST,
+                        Z_THREAD0 - lead, THREAD_L + 2 * lead)
+    env = _revolve([(BODY_THREAD_ROOT - 0.5, Z_THREAD0), (BODY_THREAD_ROOT, Z_THREAD0),
+                    (BODY_THREAD_CREST + 0.01, Z_THREAD0 + THREAD_H + 0.01), (BODY_THREAD_CREST + 0.01, SEAM - 0.3),
+                    (BODY_THREAD_ROOT - 0.5, SEAM - 0.3)])
+    b = b.union(ridge.intersect(env))
 
+    # foot: wide flat GMQ foot under the body, front face at the seam, back raked 45° (prints without support)
+    y_bot = -(R_OUT + FOOT_DROP)
+    h = 30.0
+    sk = (cq.Sketch().circle(R_OUT).push([(0, y_bot + h / 2)]).rect(FOOT_W, h).clean()
+          .reset().vertices().fillet(FOOT_R))
+    foot = cq.Workplane("XY").workplane(offset=SEAM).placeSketch(sk).extrude(L_BODY - SEAM)
+    foot = foot.intersect(cq.Workplane("XY").center(0, -140).rect(400, 200).extrude(200)).cut(envelope)
+    y_j = -math.sqrt(R_OUT ** 2 - (FOOT_W / 2) ** 2)
+    foot = foot.cut(_halfspace((0, y_j - 1.0, zb), (0, S45, S45)))
+    b = b.union(foot)
+    try:
+        b = b.edges(cq.selectors.BoxSelector((-FOOT_W / 2 - 1, y_bot - 0.5, SEAM - 0.5),
+                                             (FOOT_W / 2 + 1, y_bot + 0.5, SEAM + 0.5))).chamfer(1.2)
+    except Exception:
+        pass
 
-def back_cover() -> cq.Workplane:
-    r = R_IN + REBATE - 0.25
-    cov = cq.Workplane("XY").circle(r).extrude(COVER_T)
-    cov = cov.edges(">Z").fillet(1.0)
-    # screws (countersunk) into the bosses — mirrored because we look at it from the back
-    boss_r = R_IN - 3.0
-    cov = cov.faces(">Z").workplane().polarArray(boss_r, 45, 360, 4).cskHole(M3_CLEAR, 6.4, 90)
-    # rear buttons: SET · MODE · REV · FWD (left→right seen from the back)
+    # interior: display bore, ledge on a 45° cone, main cavity, rolled back
+    z_l, t_l = Z_LEDGE, 1.5
+    r_ledge = PANEL_FRAME_D / 2 + 1.5
+    ci = R_IN - 10
+    cav = (cq.Workplane("XZ").moveTo(0, Z_SPIGOT - 1).lineTo(R_DISP, Z_SPIGOT - 1).lineTo(R_DISP, z_l)
+           .lineTo(r_ledge, z_l).lineTo(r_ledge, z_l + t_l).lineTo(R_IN, z_l + t_l + (R_IN - r_ledge))
+           .lineTo(R_IN, zb).threePointArc((ci + 10 * S45, zb + 10 * S45), (ci, zb + 10))
+           .lineTo(0, zb + 10).close())
+    b = b.cut(cav.revolve(360, (0, 0, 0), (0, 1, 0)))
+    # flex-cable relief at the bottom of the ledge (also shows which way up the display goes)
+    b = b.cut(cq.Workplane("XY").workplane(offset=z_l - 0.01).center(0, -(R_DISP - 6)).rect(36, 14)
+              .extrude(t_l + (R_IN - r_ledge) + 0.5))
+
+    # top bar key: bracket hung from the wall carrying a 12×12 tactile switch, slot through the wall
+    kz0, kz1 = KEY_ZC - KEY_D / 2, KEY_ZC + KEY_D / 2
+    y0 = Y_FLOOR - 2.0
+    hold = (cq.Workplane("XY").workplane(offset=kz0 - 1.5).center(0, (y0 + R_OUT) / 2)
+            .rect(SWITCH_W + 6.4, R_OUT - y0).extrude(KEY_D + 3 + 16))
+    hold = hold.cut(_halfspace((0, y0, kz1 + 1.5), (0, -S45, S45)))        # 45° underside towards the back
+    b = b.union(hold.intersect(envelope))
+    b = b.cut(cq.Workplane("XY").workplane(offset=KEY_ZC - SWITCH_W / 2 - 0.15).center(0, Y_FLOOR + 10)
+              .rect(SWITCH_W + 0.3, 20).extrude(SWITCH_W + 0.3))                         # switch pocket
+    for dz in (-2.5, 2.5):                                                               # leg / wire slots
+        b = b.cut(cq.Workplane("XY").workplane(offset=KEY_ZC + dz - 0.8).center(0, Y_FLOOR - 1)
+                  .rect(SWITCH_W + 1.6, 4).extrude(1.6))
+    b = b.cut(_rrect_xz(KEY_W + 2 * FIT_CLR, KEY_D + 2 * FIT_CLR, 3.0, Y_FLOOR + SWITCH_H, 30, KEY_ZC))
+
+    # back (rear view, left→right): SET · MODE · REV · FWD, 12/24 pin, speaker grille, vents, cable slot, labels
     xs = [(-1.5 + i) * REAR_BTN_PITCH for i in range(4)]
-    cov = cov.cut(cq.Workplane("XY").pushPoints([(x, REAR_BTN_Y) for x in xs]).circle(REAR_BTN_D / 2).extrude(COVER_T))
-    # 12/24 pin hole (6x6 tactile switch glued behind)
-    cov = cov.cut(cq.Workplane("XY").center(56, REAR_BTN_Y).circle(1.1).extrude(COVER_T))
-    # speaker grille + locating ring
-    pts = []
-    pitch = 3.6
+    back_wp = lambda: cq.Workplane("XY").workplane(offset=L_BODY - WALL - 1)
+    b = b.cut(back_wp().pushPoints([(x, REAR_BTN_Y) for x in xs]).circle(REAR_BTN_D / 2).extrude(WALL + 2))
+    b = b.cut(back_wp().center(*PIN_XY).circle(1.1).extrude(WALL + 2))
+    b = b.union(cq.Workplane("XY").workplane(offset=L_BODY - WALL - 4).center(*PIN_XY).rect(9.4, 9.4)
+                .rect(6.3, 6.3).extrude(4))                                            # 6×6 tactile pocket
+    pts, pitch = [], 3.6
     for j in range(-6, 7):
         for i in range(-6, 7):
-            x = i * pitch + (pitch / 2 if j % 2 else 0)
-            y = j * pitch * 0.866
+            x, y = i * pitch + (pitch / 2 if j % 2 else 0), j * pitch * 0.866
             if x * x + y * y < (SPEAKER_D / 2 - 3) ** 2:
-                pts.append((x, y + 24))
-    cov = cov.cut(cq.Workplane("XY").pushPoints(pts).circle(1.15).extrude(COVER_T))
-    ring = cq.Workplane("XY").workplane(offset=-4).center(0, 24).circle(SPEAKER_D / 2 + 2.2).circle(SPEAKER_D / 2 + 0.4).extrude(4)
-    cov = cov.union(ring)
-    # vents
-    for k in range(-3, 4):
-        cov = cov.cut(cq.Workplane("XY").center(k * 9.0, 52).slot2D(16, 3.2, 90).extrude(COVER_T))
-    # cable notch (matches the shell)
-    cov = cov.cut(cq.Workplane("XY").center(0, -r + 3).rect(18, 8).extrude(COVER_T))
-    # labels (debossed 0.6 mm)
-    labels = [("SET", xs[0]), ("MODE", xs[1]), ("REV", xs[2]), ("FWD", xs[3])]
-    for txt, x in labels:
-        cov = cov.cut(cq.Workplane("XY").workplane(offset=COVER_T - 0.6).center(x, REAR_BTN_Y + 11.5)
-                      .text(txt, 4.2, 0.7, kind="bold", halign="center", valign="center"))
-    cov = cov.cut(cq.Workplane("XY").workplane(offset=COVER_T - 0.6).center(56, REAR_BTN_Y + 6.5)
-                  .text("12/24", 3.0, 0.7, kind="bold", halign="center", valign="center"))
-    cov = cov.cut(cq.Workplane("XY").workplane(offset=COVER_T - 0.6).center(0, -44)
-                  .text("SELENE  ·  LUNAR ALARM", 4.0, 0.7, kind="bold", halign="center", valign="center"))
-    return cov
+                pts.append((x, y + SPEAKER_Y))
+    b = b.cut(back_wp().pushPoints(pts).circle(1.15).extrude(WALL + 2))
+    zr = L_BODY - WALL - 4
+    spk = cq.Workplane("XY").workplane(offset=zr).center(0, SPEAKER_Y).circle(SPEAKER_D / 2 + 2.2) \
+        .circle(SPEAKER_D / 2 + 0.3).extrude(4)
+    for k in range(6):                                                                 # crush ribs grip the speaker
+        a = math.radians(30 + 60 * k)
+        spk = spk.union(cq.Workplane("XY").workplane(offset=zr)
+                        .center((SPEAKER_D / 2 + 0.3) * math.cos(a), SPEAKER_Y + (SPEAKER_D / 2 + 0.3) * math.sin(a))
+                        .circle(0.6).extrude(4))
+    b = b.union(spk)
+    for k in range(-2, 3):
+        b = b.cut(back_wp().center(k * 9.0, 47).slot2D(10, 3.2, 90).extrude(WALL + 2))
+    b = b.cut(back_wp().center(0, -48).slot2D(13, 7.5, 0).extrude(WALL + 2))           # USB-C cable
+    lab = lambda txt, x, y, s: (cq.Workplane("XY").workplane(offset=L_BODY - 0.6).center(x, y)
+                                .text(txt, s, 0.7, kind="bold", halign="center", valign="center"))
+    for txt, x in zip(("SET", "MODE", "REV", "FWD"), xs):
+        b = b.cut(lab(txt, x, REAR_BTN_Y + 11, 4.2))
+    b = b.cut(lab("12/24", PIN_XY[0], PIN_XY[1] + 6.5, 3.0))
+    b = b.cut(lab("SELENE  ·  LUNAR ALARM", 0, -32, 4.0))
+    return b
 
 
-def stand() -> cq.Workplane:
-    """Pedestal: trapezoid foot with a saddle that matches the drum."""
-    depth = 44.0
-    prof = (cq.Workplane("XY").polyline([(-62, 0), (62, 0), (36, 34), (-36, 34)]).close().extrude(depth))
-    prof = prof.edges("|Z").fillet(4.0)
-    # saddle: cut by the drum cylinder (axis along Z of the part = clock axis)
-    drum = cq.Workplane("XY").workplane(offset=-1).center(0, 34 + R_OUT - 12).circle(R_OUT + 0.3).extrude(depth + 2)
-    st = prof.cut(drum)
-    st = st.faces("<Y").edges().chamfer(1.2)
-    # inserts for the two drum screws (vertical, from the saddle)
-    for x in (-22.0, 22.0):
-        y_top = 34 + R_OUT - 12 - (R_OUT ** 2 - x ** 2) ** 0.5
-        st = st.cut(cq.Workplane("XZ", origin=(x, y_top + 0.5, depth / 2)).circle(INSERT_D / 2).extrude(INSERT_L + 0.5))
-    # felt pad recesses
-    st = st.cut(cq.Workplane("XZ", origin=(0, 0, 0)).pushPoints([(-45, depth / 2), (45, depth / 2)]).rect(16, 30).extrude(-0.8))
-    return st
+def key() -> cq.Workplane:
+    """GMQ bar key, clock coords. Snaps in from outside: its end walls are the snap tongues."""
+    y_top, y_cap = R_OUT + KEY_RISE, R_OUT + 1.5
+    w, d = KEY_W, KEY_D
+    cap = _rrect_xz(w, d, 3.0, y_cap, y_top - y_cap, KEY_ZC).faces(">Y").edges().chamfer(1.2)
+    y_wall_in = math.sqrt(R_IN ** 2 - (w / 2 + FIT_CLR) ** 2)        # wall underside at the slot ends
+    y_tip = y_wall_in - 1.6
+    skirt = _rrect_xz(w, d, 3.0, y_tip, y_cap - y_tip + 0.01, KEY_ZC).cut(
+        _rrect_xz(w - 2.4, d - 2.4, 1.8, y_tip - 0.1, y_cap - y_tip + 0.2, KEY_ZC))
+    for sx in (-1, 1):
+        for sz in (-1, 1):            # slits free each end wall into a tongue
+            skirt = skirt.cut(cq.Workplane("XY").workplane(offset=KEY_ZC + sz * (d / 2 - 0.6) - 0.8)
+                              .center(sx * (w / 2 - 4.2), (y_tip + y_cap) / 2).rect(0.8, y_cap - y_tip + 0.2)
+                              .extrude(1.6))
+        prof = [(sx * (w / 2 - 0.1), y_wall_in - 0.1), (sx * (w / 2 + 0.7), y_wall_in - 0.1),
+                (sx * (w / 2 + 0.7), y_wall_in - 0.5), (sx * (w / 2 - 0.1), y_tip)]
+        skirt = skirt.union(cq.Workplane("XY").workplane(offset=KEY_ZC - (d / 2 - 2.2)).polyline(prof).close()
+                            .extrude(d - 4.4))                                             # barb: flat catch, 45° lead-in
+    y_sw = Y_FLOOR + SWITCH_H
+    stem = cq.Workplane("XY").workplane(offset=KEY_ZC - 3).center(0, (y_sw + y_cap) / 2).rect(6, y_cap - y_sw + 0.01) \
+        .extrude(6)
+    return cap.union(skirt).union(stem)
 
 
-def fit_test_ring() -> cq.Workplane:
-    """Front lip + crystal seat + lock-ring thread + display shoulder: print first, check crystal, ring and display."""
-    return bezel_body().intersect(cq.Workplane("XY").circle(R_OUT + 1).extrude(Z_DISP + 2.5))
+def fit_test_body() -> cq.Workplane:
+    """Front of the body only: bezel thread, display bore and ledge. Print with the bezel and seat ring first."""
+    return body().intersect(cq.Workplane("XY").workplane(offset=Z_SPIGOT - 1).circle(R_OUT + 1)
+                            .extrude(Z_LEDGE + 9 - (Z_SPIGOT - 1)))
 
 
 def ref_lens(edge=None) -> cq.Workplane:
     """The crystal itself, in clock coordinates (reference only, not printed)."""
     edge = edge or LENS_EDGE
-    z = _lens_z(edge)
-    p, za, a = z["p"], z["z_apex"], LENS_D / 2
-    n = 48
+    g = _G[edge]
+    p, za, a, n = g["p"], g["z_apex"], LENS_D / 2, 48
     front = [(a * i / n, za + p["outer"](a * i / n)) for i in range(n + 1)]
     if edge == "plane":
         rb = math.sqrt(p["Ri"] ** 2 - (p["Ro"] - LENS_H) ** 2)
         back = [(a, za + LENS_H), (rb, za + LENS_H)] + [(rb * i / n, za + p["inner"](rb * i / n)) for i in range(n, -1, -1)]
     else:
-        rb = p["r_back_max"]
+        rb = p["r_max"]
         back = [(rb * i / n, za + p["inner"](rb * i / n)) for i in range(n, -1, -1)]
     pts = []
-    for q in front + back:                       # drop coincident neighbours (plane rim meets both faces)
+    for q in front + back:
         if not pts or math.dist(q, pts[-1]) > 1e-6:
             pts.append(q)
-    return (cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0)))
+    return cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
 
 def check(verbose=True):
-    """Clearance report for the crystal capture, for every rim finish. Raises if anything collides."""
-    rows, ok = [], True
-    for edge in ("plane", "cyl", "radial"):
-        z = _lens_z(edge)
-        p = z["p"]
-        for tol in (-LENS_TOL, 0.0, LENS_TOL):
-            zb = z["z_back"] + tol
-            ring_front = zb - LENS_PRELOAD                        # ring screwed home against its stops
-            # 1) ring cylinder vs ring-clearance face in front of the thread
-            c_rec = ring_front - Z_REC
-            # 2) ring back vs display shoulder
-            c_disp = Z_DISP - (ring_front + RING_L)
-            # 3) finger body / anchor underside vs the back of the glass (glass may sit 0.4 off-centre in the ring)
-            c_body = min(ring_front + PAD_H - (z["z_apex"] + p["back"](r) + tol)
-                         for r in [FINGER_IN + i * (min(p["r_back_max"], LENS_D / 2) - FINGER_IN) / 30 for i in range(31)])
-            # 4) glass outer edge vs the seat cone (nothing may touch the edge)
-            cone_at_edge = Z_AP + (LENS_D / 2 - R_AP) * math.tan(math.radians(SEAT_ANGLE))
-            c_edge = z["z_edge_front"] - cone_at_edge
-            # 5) pad 45° relief vs glass back beyond the land: never negative, reported at the rim's rear corner
-            pad_front = zb                                         # pads stay on the glass; fingers deflect
-            relief = lambda r: pad_front + max(0.0, r - PAD_LAND) - (z["z_apex"] + p["back"](min(r, p["r_back_max"])) + tol)
-            r_corner = p["r_back_max"] if edge != "plane" else LENS_D / 2
-            if min(relief(PAD_LAND + i * (LENS_D / 2 + 0.4 - PAD_LAND) / 40) for i in range(41)) < -1e-6:
+    """Clearance and stack report for every rim finish at ±FIT_CLR. Raises if anything collides."""
+    ok, rows = True, []
+    cone_at_edge = Z_AP + (LENS_D / 2 - R_AP) * math.tan(math.radians(SEAT_ANGLE))
+    for edge in EDGES:
+        g = _G[edge]
+        p = g["p"]
+        for tol in (-FIT_CLR, 0.0, FIT_CLR):
+            z_rib = g["z_rib"] + tol
+            comp = FOAM_T - (Z_DISP - (z_rib + SR_H))                       # foam compression, bezel home
+            c_edge = g["outer"](LENS_D / 2) - cone_at_edge                  # glass edge ↔ seat cone
+            c_ring = min(u - (g["back"](min(r + 0.3, p["r_max"], LENS_D / 2)) - g["z_rib"]) for r, u in SEAT_TOP)
+            c_flange = (z_rib + U_FLANGE) - Z_POCKET                        # seat-ring flange ↔ bezel
+            rows.append((edge, tol, p["Ro"], z_rib, comp, c_edge, c_ring, c_flange))
+            if not (0.2 <= comp <= 0.85) or min(c_edge, c_ring, c_flange) < 0.15:
                 ok = False
-            c_relief = relief(r_corner + 0.4) if r_corner > PAD_LAND else relief(PAD_LAND + 0.4)
-            row = (edge, tol, p["Ro"], zb, c_rec, c_disp, c_body, c_edge, c_relief)
-            rows.append(row)
-            if min(c_rec, c_disp, c_body, c_edge, c_relief) < 0.05:
-                ok = False
+    walls = []                                                               # bezel wall through the front roll
+    for i in range(int(Z_POCKET * 10), int(SEAM * 10) + 1):
+        z = i / 10
+        r_in = SR_OUT + FIT_CLR if z < Z_SPIGOT - FIT_CLR - 0.1 else (BZ_THREAD_MAJ if z >= Z_THREAD0 else BZ_THREAD_MIN)
+        walls.append((roll_r(z) - r_in, z))
+    w_min = min(walls)
+    if w_min[0] < 1.4:
+        ok = False
     if verbose:
-        print(f"crystal Ø{LENS_D} t{LENS_T} H{LENS_H}: lip contact z={Z_AP:.2f}  ring stop face z={Z_REC:.2f}  "
-              f"display shoulder z={Z_DISP:.2f}  ledge z={Z_LEDGE:.2f}  drum depth {L_BODY}")
-        print("edge   tol   Ro(mm) back-z  ring↔lip  ring↔disp  body↔glass  edge↔cone  relief↔glass")
+        print(f"crystal Ø{LENS_D} t{LENS_T} H{LENS_H} · lip contact z={Z_AP:.2f} @ r{R_AP} · rib @ r{RIB_IN}–{RIB_OUT} "
+              f"nominal z={Z_RIB_NOM:.2f} · seat ring {SR_H:.2f} tall · display face z={Z_DISP:.2f} · "
+              f"ledge z={Z_LEDGE:.2f} · seam z={SEAM}")
+        print("edge   tol   Ro(mm) rib-z  foam-comp  edge↔cone  ring↔glass  flange↔bezel")
         for r in rows:
-            print(f"{r[0]:6s} {r[1]:+.1f} {r[2]:7.1f} {r[3]:6.2f} {r[4]:8.2f} {r[5]:9.2f} {r[6]:10.2f} {r[7]:10.2f} {r[8]:11.2f}")
-        apex = _lens_z(LENS_EDGE)["z_apex"]
-        print(f"dome apex stands {-apex:.1f} mm proud of the front face; display face is {Z_DISP:.1f} mm behind it")
+            print(f"{r[0]:6s} {r[1]:+.1f} {r[2]:7.1f} {r[3]:6.2f} {r[4]:9.2f} {r[5]:10.2f} {r[6]:11.2f} {r[7]:12.2f}")
+        print(f"thinnest bezel wall {w_min[0]:.2f} mm at z={w_min[1]:.1f} · dome apex {-_G[LENS_EDGE]['z_apex']:.1f} mm "
+              f"proud of the bezel · body Ø{2 * R_OUT:.0f} × {L_BODY:.0f} mm, foot {FOOT_W:.0f} mm wide")
     if not ok:
-        raise SystemExit("lens capture: clearance below 0.05 mm, see table")
+        raise SystemExit("crystal stack: clearance or foam compression out of range, see table")
     return rows
 
 
-PARTS = {
-    "bezel_body": bezel_body,
-    "lens_ring": lens_ring,
-    "lens_ring_tool": lens_ring_tool,
-    "retainer_ring": retainer_ring,
-    "back_cover": back_cover,
-    "stand": stand,
-    "fit_test_ring": fit_test_ring,
+def _flip(wp, z_max):
+    """Turn a clock-coords part over (180° about X) so its rearmost face lands on z = 0."""
+    return wp.rotate((0, 0, 0), (1, 0, 0), 180).translate((0, 0, z_max))
+
+
+def _key_print():
+    k = key().rotate((0, 0, 0), (1, 0, 0), -90)      # top face (+Y) down onto the bed
+    bb = k.val().BoundingBox()
+    return k.translate((-bb.center.x, -bb.center.y, -bb.zmin))
+
+
+PARTS = {                                            # print poses
+    "bezel": bezel,                                                   # face down
+    "body": lambda: _flip(body(), L_BODY),                            # back down
+    "seat_ring": lambda: _flip(seat_ring(), Z_RIB_NOM + SR_H),        # foam side down, rib up
+    "key": _key_print,                                                # top down
+    "fit_test_body": lambda: _flip(fit_test_body(), Z_LEDGE + 9),
 }
 
 

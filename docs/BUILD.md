@@ -1,7 +1,8 @@
 # Building the Selene clock
 
-A round desk alarm clock: Waveshare ESP32-P4 4" round touch panel, ESPHome firmware, 3D-printed drum.
-Expect one evening of printing and an hour of assembly.
+A round desk alarm clock shaped after the Casio GMQ-100: Waveshare ESP32-P4 4" round touch panel, ESPHome firmware,
+a domed glass crystal and four printed parts. No screws, no inserts, no tools. Expect one evening of printing and
+under an hour of assembly.
 
 ## Bill of materials
 
@@ -9,42 +10,38 @@ Expect one evening of printing and an hour of assembly.
 |---|---|---|---|---|
 | 1 | **Waveshare ESP32-P4-WIFI6-Touch-LCD-4C** (SKU 31522) | 1 | 4" round IPS 720×720, touch, Wi-Fi 6, codec + amp; ships with a speaker and cables | $75 |
 | 2 | 12 mm momentary push button, panel mount (flat metal or plastic) | 4 | SET · MODE · REV · FWD | $8 / 5-pack |
-| 3 | 16 mm momentary push button, panel mount | 1 | LIGHT / SNOOZE (top) | $4 |
-| 4 | 6×6 mm tactile switch | 1 | 12/24 pin switch behind the back cover | <$1 |
-| 5 | M3 brass heat-set inserts (≈ M3 × 5 × Ø4.0) | 10 | 4 retainer · 4 back cover · 2 stand | $8 / kit |
-| 6 | M3 × 8 socket screws | 4 | retainer ring | |
-| 7 | M3 × 8 countersunk screws | 4 | back cover | |
-| 8 | M3 × 10 screws | 2 | stand (from inside the drum) | |
-| 9 | Female Dupont jumpers (2.54 mm), ~15 cm | 8 | buttons → 40-pin header (or a 2×20 IDC socket + ribbon) | $5 |
-| 10 | Adhesive foam strip, 1.5–2 mm thick, ~5 mm wide | 0.4 m | gasket between retainer and the glass rim | $5 |
-| 11 | USB-C cable (right-angle plug recommended) + 5 V / 2 A supply | 1 | | $8 |
-| 12 | Felt pads Ø10–15 mm | 2 | under the stand | |
-| 13 | **Domed clock crystal, Ø109.5 mm (4 5/16")**, ≈1.6 mm glass, ≈13.5 mm overall height | 1 | held by the printed lock ring — no glue, no screws | $10–15 |
+| 3 | 12×12 mm tactile switch, **5 mm total height** (low-profile, no stem) | 1 | LIGHT / SNOOZE, under the bar key | <$1 |
+| 4 | 6×6 mm tactile switch | 1 | 12/24 pin switch behind the back | <$1 |
+| 5 | Female Dupont jumpers (2.54 mm), ~15 cm | 8 | buttons → 40-pin header (or a 2×20 IDC socket + ribbon) | $5 |
+| 6 | Adhesive foam strip, 1.5 mm thick, ~5 mm wide | 0.4 m | around the front of the display glass rim, under the seat ring: the stack's only spring | $5 |
+| 7 | USB-C cable (right-angle plug recommended) + 5 V / 2 A supply | 1 | | $8 |
+| 8 | **Domed clock crystal, Ø109.5 mm (4 5/16")**, ≈1.6 mm glass, ≈13.5 mm overall height | 1 | held between the bezel and the seat ring: no glue, no screws | $10–15 |
+| 9 | Felt or silicone pads | 2–4 | under the foot (optional) | |
 | — | Speaker | — | use the one in the box (8 Ω 2 W, PH2.0), or any Ø28–40 mm 8 Ω 1–2 W | |
-| — | Filament | ~300 g | drum in silk champagne/gold or matte black; stand in wood-fill or walnut | |
+| — | Filament | ~220 g | matte black for the GMQ look, or silk champagne; PETG or PLA | |
 
 Optional: an anti-glare matte screen protector cut to Ø126 mm, which makes the panel look like a printed dial.
 
 Using a different crystal? Enter its diameter, rim thickness and overall height (lying dome-down on the desk, apex to
 top of rim) in the **measure me** block and run `python selene_enclosure.py --check`: it prints the clearance of every
 contact for all three common rim finishes (flat, ground-to-diameter, square-to-dome) and refuses to export if anything
-collides. The model re-derives the seat, thread position, display shoulder and drum depth from those three numbers.
+collides. The model re-derives the seat ring, display position and ledge from those three numbers.
 
 ## Printing
 
+All parts are exported in their print pose and need no supports. 0.2 mm layers, 3 walls, 15–20 % gyroid unless noted.
+
 | Part | Orientation | Notes |
 |---|---|---|
-| `fit_test_ring` | face down | **Print first** (~35 min, with `lens_ring`). It has the crystal seat, the lock-ring thread and the display shoulder: the crystal should sit centred on the aperture edge without touching the bore, the ring should spin in by hand and stop firmly (all printed fits use `FIT_CLR` = 0.2 mm; raise it if the thread binds), and the display should drop onto its shoulder with ≈0.5 mm play. |
-| `bezel_body` | front face down | No supports needed; 3 walls, 15–20 % gyroid, 0.2 mm layers. The top button hole bridges fine. |
-| `lens_ring` | pads down (as exported) | **PETG or ASA preferred** (PLA works; it relaxes a little over time). No supports: each finger is a short bridge from its anchor to its pad. 0.2 mm layers, 3 perimeters, 100 % infill. |
-| `lens_ring_tool` | handle down | Spanner for the lock ring; any material, 15 % infill. |
-| `retainer_ring` | flange down | |
-| `back_cover` | outer face down | Labels are debossed; a 0.4 mm nozzle resolves them at 0.12–0.16 mm first layers. |
-| `stand` | base down | Wood-fill PLA looks great here; sand the saddle lightly. |
+| `fit_test_body` | as exported (spigot up) | **Print first** (~40 min) together with `bezel` and `seat_ring`: the front of the body with the bezel thread, display bore and ledge. The bezel should spin on by hand and stop flush at the seam, the display should drop onto the ledge with ≈0.3 mm play, and with crystal + seat ring + foam in place the bezel should get firm over its last quarter turn. All printed fits use `FIT_CLR` = 0.2 mm; raise it if the thread binds. |
+| `bezel` | face down | The front roll starts with a 45° chamfer so it leaves the bed cleanly. 4 walls. |
+| `body` | back down | The foot, back, speaker ring and key bracket print in place. The key slot's roof is a 36 mm bridge. Labels are debossed on the bed side; 0.12–0.16 mm first layers resolve them. |
+| `seat_ring` | foam side down, rib up | 100 % infill. The rib is the last layers: keep it clean (no ironing needed). |
+| `key` | top down | PETG preferred: its end walls are the snap tongues. |
 
 If the fit test is off, edit the **measure me** block at the top of `enclosure/selene_enclosure.py`
-(`GLASS_D`, `RIM_T`, `PANEL_FRAME_D`, `FOAM_T`) and run `make enclosure` (or `python selene_enclosure.py`).
-Everything else follows from those values. Want a different look? `R_OUT` (drum radius) and `L_BODY` (depth) are free.
+(`GLASS_D`, `RIM_T`, `PANEL_FRAME_D`, `FOAM_T`, the crystal's three numbers) and run `make enclosure`
+(or `python selene_enclosure.py`). Everything else follows from those values.
 
 ## Wiring
 
@@ -68,26 +65,23 @@ amplifier enable 53, backlight PWM 26, LCD reset 27, ESP32-C6 SDIO 14–19 + res
 
 ## Assembly
 
-1. **Inserts.** Heat-set 4 inserts into the ledge behind the display seat, 4 into the back bosses, 2 into the stand saddle.
-2. **Buttons.** Mount the 16 mm button in the top hole (nut inside) and the four 12 mm buttons in the back cover
-   (rear view, left→right: SET · MODE · REV · FWD). Hot-glue the 6×6 tactile behind the 12/24 hole so a paperclip
-   presses it.
-3. **Wire** per the table above with Dupont jumpers, daisy-chaining one GND lead across all switches.
-4. **Speaker.** Plug into the board's `SPK` header and press it into the locating ring on the back cover
-   (a dot of glue keeps it from buzzing).
-5. **Flash first** (it's easier with the board on the bench): see *Firmware* below.
-6. **Crystal.** Clean both faces of the dome. Set the drum face-down on a soft towel, with a ~20 mm spacer under the
-   rim so the dome hangs clear, and drop the crystal in dome-first: it settles centred on the aperture edge. Put
-   `lens_ring` in pads-first, start the thread (2-start, so it catches within half a turn) and screw it down with
-   `lens_ring_tool` until the pads touch the glass, then about 1/6 turn more until it **stops firmly**. That stop is the
-   printed travel limit, not the glass: every finger is then bent exactly 0.75 mm (≈14 N in total), so the crystal can't
-   rattle, can't be pushed in, and isn't strained. To remove the crystal, unscrew the ring. Nothing is glued.
-7. **Display.** Stick the foam strip around the back of the glass rim (outside the LCD frame). Lay the panel face-down onto
-   its shoulder behind the lock ring, add the retainer ring, and tighten the 4 screws evenly until snug. Do not over-tighten:
-   the foam does the clamping. The display never touches the crystal or its ring, so it can come out on its own.
-8. **Stand.** Put the drum on the stand and drive the 2 × M3 × 10 screws from inside the drum into the stand.
-9. **Close.** Route the USB-C cable through the bottom notch, plug the button jumpers onto the header, and fit the back
-   cover with the 4 countersunk screws.
+Everything goes in from the front, in this order; the bezel goes on last.
+
+1. **Flash first** (it's easier with the board on the bench): see *Firmware* below.
+2. **Back hardware.** Reach in through the front: fit the four 12 mm buttons in the back (rear view, left→right:
+   SET · MODE · REV · FWD; nuts inside), press the speaker into its ring (crush ribs hold it), and press the 6×6 tactile
+   into the pocket behind the 12/24 pinhole.
+3. **Top key.** Solder two leads to the 12×12 switch, feed them through the slots in the bracket floor and press the
+   switch into its pocket. Push the bar key into its slot from outside until both ends click.
+4. **Wire** per the table above with Dupont jumpers, daisy-chaining one GND lead across all switches. Plug the speaker
+   into `SPK`, and route the USB-C cable in through the slot at the bottom of the back.
+5. **Display.** Stick the foam strip around the front of the glass rim (r 57–62 mm, outside the picture), then lay the
+   panel face-up on the ledge with its flex cable in the notch at the bottom.
+6. **Seat ring**, rib up, onto the foam.
+7. **Crystal.** Clean both faces and set it on the rib, dome up.
+8. **Bezel.** Screw it on by hand, about one turn, until it **stops at the seam**. The last quarter turn gets firm
+   as the foam squeezes; the stop is the bezel bottoming on the body, so the squeeze, the clamp on the glass and the
+   seam are the same every time. To clean inside the crystal later, unscrew the bezel.
 
 ## Firmware
 

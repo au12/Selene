@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Selene crystal assembly</title>
+<title>Selene assembly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -59,8 +59,8 @@ footer{padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
 </head>
 <body>
 <header>
-  <h1>Selene: how the crystal goes in</h1>
-  <p>Ø109.5 mm domed glass, held by printed parts only. Step through the build, pull it apart, or cut it open.</p>
+  <h1>Selene: how it goes together</h1>
+  <p>A GMQ-100-shaped clock in four printed parts, with no screws. Step through the build, pull it apart, or cut it open.</p>
 </header>
 <main>
   <section>
@@ -74,7 +74,7 @@ footer{padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
       <button id="play" aria-pressed="false">Play build</button>
       <button id="next" aria-label="Next step">Next ▶</button>
       <button id="sect" aria-pressed="false">Section</button>
-      <button id="close">Spring-finger close-up</button>
+      <button id="close">Crystal close-up</button>
       <label class="range">Explode <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
     </div>
     <ol id="legend"></ol>
@@ -87,7 +87,7 @@ footer{padding:0 max(4vw,16px) 28px;color:var(--mute);font-size:13px}
     <div class="spec" id="spec"></div>
   </aside>
 </main>
-<footer>Geometry exported from <code>enclosure/selene_enclosure.py</code> (au12/Selene). Fingers are drawn undeflected, with the pads just touching the glass; the final ~54° of ring rotation bends them 0.75 mm onto their stops.</footer>
+<footer>Geometry exported from <code>enclosure/selene_enclosure.py</code> (au12/Selene), drawn with the bezel home and the foam strip squeezed 0.5 mm. Proportions follow the Casio GMQ-100.</footer>
 
 <script>
 // show any failure on the stage instead of hanging on "Loading parts…"
@@ -126,9 +126,9 @@ const key = new THREE.DirectionalLight(0xfff3df, 1.6); key.position.set(160, 260
 key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, {left: -200, right: 200, top: 200, bottom: -200, far: 900});
 scene.add(key, new THREE.HemisphereLight(0xbcd0ff, 0x2a2216, 0.5));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({opacity: 0.35}));
-ground.rotation.x = -Math.PI / 2; ground.position.y = -95.3; ground.receiveShadow = true; scene.add(ground);
+ground.rotation.x = -Math.PI / 2; ground.position.y = M.foot_y - 0.1; ground.receiveShadow = true; scene.add(ground);
 
-// section plane through the clock axis, at an angle that passes through a finger pad near the top
+// section plane through the clock axis (straight up, through the bar key)
 const cutA = rad(M.cut_deg), U = new THREE.Vector3(Math.cos(cutA), Math.sin(cutA), 0);
 const N = new THREE.Vector3(-Math.sin(cutA), Math.cos(cutA), 0);
 const clip = new THREE.Plane(N.clone(), 0);
@@ -138,7 +138,6 @@ function mats(color, o = {}) {
   const m = new THREE.MeshStandardMaterial({color, metalness: o.metal ?? 0.1, roughness: o.rough ?? 0.5, envMapIntensity: 0.8});
   // cut faces: flat, lighter tint of the part colour, so a section reads like a drawing
   const cap = new THREE.MeshBasicMaterial({color: new THREE.Color(o.cap ?? new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.45)), side: THREE.BackSide});
-  if (o.opacity) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; cap.visible = false; }
   allMats.push(m, cap); return [m, cap];
 }
 function solid(geo, color, o) {
@@ -148,7 +147,7 @@ function solid(geo, color, o) {
 }
 // meshes: welded vertices quantised to 0.01 mm (int16) + triangle indices, base64 in JSON
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-const stl = (n) => {
+const mesh = (n) => {
   const j = DATA.meshes[n];
   const q = new Int16Array(b64(j.pos)), pos = new Float32Array(q.length);
   for (let i = 0; i < q.length; i++) pos[i] = q[i] * j.scale;
@@ -157,19 +156,15 @@ const stl = (n) => {
   g.setIndex(new THREE.BufferAttribute(j.idx32 ? new Uint32Array(b64(j.idx)) : new Uint16Array(b64(j.idx)), 1));
   return toCreasedNormals(g, rad(32));
 };
-const [bezelG, ringG, retG, coverG, standG, toolG] = ['bezel', 'lens_ring', 'retainer', 'cover', 'stand', 'tool'].map(stl);
-const prof = DATA.crystal;
 const faceBlob = new Blob([new Uint8Array(b64(DATA.face))], {type: 'image/jpeg'});
 
 const P = {};
-P.bezel = solid(bezelG, 0xc9a96a, {metal: 0.35, rough: 0.42, cap: 0xf3e2b3});
-P.ring = solid(ringG, 0x34373e, {rough: 0.6, cap: 0x5b6474});
-P.tool = solid(toolG, 0xd96c3b, {rough: 0.55, opacity: 0.38});
-P.retainer = solid(retG, 0x8a8e96, {rough: 0.55});
-P.cover = solid(coverG, 0x1c1e22, {rough: 0.6});
-P.stand = solid(standG, 0x6b4026, {rough: 0.7});
+P.body = solid(mesh('body'), 0xc9a96a, {metal: 0.35, rough: 0.42, cap: 0xf3e2b3});
+P.bezel = solid(mesh('bezel'), 0xbf9c5c, {metal: 0.35, rough: 0.4, cap: 0xead39c});
+P.seat = solid(mesh('seat_ring'), 0x34373e, {rough: 0.6, cap: 0x6b7484});
+P.key = solid(mesh('key'), 0x23252a, {rough: 0.5, cap: 0x5b6474});
 // crystal: lathe of the exact profile used by the CAD model
-const lathe = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 160);
+const lathe = new THREE.LatheGeometry(DATA.crystal.map(([r, z]) => new THREE.Vector2(r, z)), 160);
 lathe.rotateX(Math.PI / 2);
 const glass = new THREE.MeshPhysicalMaterial({color: 0xe8fbf8, metalness: 0, roughness: 0.03, transmission: 1, thickness: 1.6,
   ior: 1.52, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.3});
@@ -177,75 +172,71 @@ const glassCut = new THREE.MeshStandardMaterial({color: 0x5fc4b8, roughness: 0.2
 allMats.push(glass, glassCut);
 const crystalMesh = new THREE.Mesh(lathe, glass);
 P.crystal = new THREE.Group(); P.crystal.add(crystalMesh);
-// display module: glass + face, LCD frame, board
-P.display = new THREE.Group();
+// display module: foam strip on its front rim, glass + face, LCD frame, board
 const cyl = (r, h, z, color, o) => { const g = new THREE.CylinderGeometry(r, r, h, 128); g.rotateX(Math.PI / 2); g.translate(0, 0, z + h / 2); return solid(g, color, o); };
+const ring = (r0, r1, h, z, color, o) => {
+  const g = new THREE.LatheGeometry([[r0, 0], [r1, 0], [r1, h], [r0, h], [r0, 0]].map(([a, b]) => new THREE.Vector2(a, b)), 128);
+  g.rotateX(Math.PI / 2); g.translate(0, 0, z); return solid(g, color, o);
+};
+P.display = new THREE.Group();
 P.display.add(cyl(M.GLASS_D / 2, M.RIM_T, 0, 0x07090d, {metal: 0.2, rough: 0.12}));
+P.display.add(ring(57, 62, M.foam_c, -M.foam_c, 0xd9663b, {rough: 0.9}));
 const dispBack = new THREE.Group(); P.display.add(dispBack);
 dispBack.add(cyl(M.PANEL_FRAME_D / 2, 4.5, M.RIM_T, 0x3a3e46, {rough: 0.6}));
-dispBack.add(cyl(56, 1.6, M.RIM_T + 7, 0x1f4a33, {rough: 0.65}));
+dispBack.add(cyl(55, 1.6, M.RIM_T + 7, 0x1f4a33, {rough: 0.65}));
 const tex = new THREE.TextureLoader().load(URL.createObjectURL(faceBlob)); tex.encoding = THREE.sRGBEncoding;
 const faceMat = new THREE.MeshBasicMaterial({map: tex, toneMapped: false}); allMats.push(faceMat);
 const face = new THREE.Mesh(new THREE.CircleGeometry(M.ACTIVE_D / 2, 128), faceMat);
 face.rotation.y = Math.PI; face.position.z = -0.03; P.display.add(face);
-// foam + retainer screws travel with the retainer
-P.retainer.add(cyl(62.5, M.FOAM_T, M.Z_DISP + M.RIM_T, 0x111111, {rough: 0.9}));
-for (let k = 0; k < 4; k++) {
-  const a = rad(45 + 90 * k), s = cyl(2.75, 3, M.Z_LEDGE + 2.6, 0x9aa0a8, {metal: 0.9, rough: 0.35});
-  s.position.set(Math.cos(a) * M.r_ins, Math.sin(a) * M.r_ins, 0); P.retainer.add(s);
-}
 for (const k in P) scene.add(P[k]);
 
-// home transforms and how each part arrives (from the open back, the stand from below)
-const HOME = {bezel: [0, 0, 0], crystal: [0, 0, 0], ring: [0, 0, M.ring_z], tool: [0, 0, M.ring_z + M.ring_L],
-  display: [0, 0, M.Z_DISP], retainer: [0, 0, 0], cover: [0, 0, 0], stand: [0, 0, 0]};
-const ENTRY = {crystal: [0, 0, 95], ring: [0, 0, 75], display: [0, 0, 90], retainer: [0, 0, 95], cover: [0, 0, 100], stand: [0, -70, 0]};
-const EXPL = {crystal: [0, 0, -70], ring: [0, 0, 80], tool: [0, 0, 80], display: [0, 0, 112], retainer: [0, 0, 140], cover: [0, 0, 175], stand: [0, -65, 0]};
-const ENGAGE = M.Z_DISP + 0.6 - M.ring_z;  // ring travel left when its thread meets the bezel thread
-const ringRot = dz => rad(M.ring_phi) + (Math.min(dz, ENGAGE) / M.lead) * Math.PI * 2;
+// everything loads from the front (the key from above); the bezel screws on
+const HOME = {body: [0, 0, 0], key: [0, 0, 0], display: [0, 0, M.Z_DISP], seat: [0, 0, 0], crystal: [0, 0, 0], bezel: [0, 0, 0]};
+const ENTRY = {key: [0, 40, 0], display: [0, 0, -90], seat: [0, 0, -80], crystal: [0, 0, -95], bezel: [0, 0, -100]};
+const EXPL = {key: [0, 30, 0], display: [0, 0, -28], seat: [0, 0, -52], crystal: [0, 0, -78], bezel: [0, 0, -105]};
+const bezelRot = d => -(Math.min(d, M.thread_l) / M.lead) * Math.PI * 2;   // right-hand 2-start thread, 5 mm per turn
 
 const V = (a, b, c) => new THREE.Vector3(a, b, c);
 const VIEWS = {
-  front: [V(0, -14, 18), V(250, 120, -300)], rear: [V(0, -8, 25), V(-270, 140, 290)],
-  over: [V(0, -20, 60), V(520, 170, -120)],
-  side: [V(0, -10, 20), V(-330, 40, -40)],
-  close: [U.clone().multiplyScalar(57).add(V(0, 0, 4.4)), U.clone().multiplyScalar(57).add(V(0, 0, 4.2)).addScaledVector(N, -420), 4.1],
-  cut: [V(0, -8, 22), U.clone().multiplyScalar(20).add(V(0, -8, 22)).addScaledVector(N, -330)]
+  front: [V(0, -6, 18), V(250, 115, -300)], back: [V(0, -6, 25), V(-260, 140, 300)],
+  over: [V(0, -10, -25), V(470, 160, -230)], side: [V(0, -6, 20), V(-340, 45, -40)],
+  close: [U.clone().multiplyScalar(57.5).add(V(0, 0, 6)), U.clone().multiplyScalar(57.5).add(V(0, 0, 6)).addScaledVector(N, -420), 3.8],
+  cut: [V(0, -6, 18), U.clone().multiplyScalar(10).add(V(0, -6, 18)).addScaledVector(N, -340)]
 };
+const ALL = ['body', 'key', 'display', 'seat', 'crystal', 'bezel'];
 const STEPS = [
-  {t: 'Overview', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], explode: 1, view: 'over',
-   b: '<p>Six printed parts and one off-the-shelf crystal. Nothing touching the glass is glued or screwed.</p><ul><li>The front lip centres the dome.</li><li>A threaded lock ring with spring fingers holds it from behind.</li><li>The display sits on its own shoulder behind the ring.</li></ul>',
-   spec: [['Crystal', 'Ø109.5 × 13.51 mm, 1.57 mm glass'], ['Drum', `Ø146 × ${M.L_BODY} mm`], ['Printed fits', '0.2 mm clearance']]},
-  {t: 'Drum', show: ['bezel'], view: 'rear',
-   b: '<p>Print the drum face-down, with no supports. Looking in from the back you can see, in order: the lock-ring thread, the display shoulder, and the ledge with four heat-set inserts for the retainer.</p>',
-   spec: [['Front aperture', 'Ø106: the crystal\'s contact edge'], ['Seat behind it', '15° cone'], ['Thread', '2-start, 45° flanks, 5 mm/turn']]},
-  {t: 'Drop in the crystal', show: ['bezel', 'crystal'], anim: 'crystal', view: 'rear',
-   b: '<p>Set the drum face-down on a towel, with a spacer under the rim so the dome hangs clear. Drop the crystal in dome-first.</p><p>A sphere sitting in a circle can only rest centred, so it settles onto the aperture edge on its own. The 15° seat behind that edge keeps the glass edge clear of everything.</p>',
-   spec: [['Glass edge to plastic', '≥ 0.31 mm air'], ['Bore around glass', '1 mm radial air']]},
-  {t: 'Screw in the lock ring', show: ['bezel', 'crystal', 'ring', 'tool'], anim: 'ring', view: 'rear',
-   b: '<p>Put the ring in pads-first and turn it with the printed spanner. It catches within half a turn.</p><p>When the pads meet the glass, turn about 1/6 turn more until it <b>stops firmly</b>. That stop is a printed shelf over each finger tip, so the clamp force is the same every time and never depends on how hard you turn.</p>',
-   spec: [['Fingers', '14, bent 0.75 mm at the stop'], ['Clamp', '≈14 N total, opposite the lip contact'], ['Ring', 'PETG/ASA preferred, pads down, no supports']]},
-  {t: 'Seat the display', show: ['bezel', 'crystal', 'ring', 'display'], anim: 'display', view: 'rear',
-   b: '<p>Lay the panel face-down onto its shoulder behind the ring. It touches neither the crystal nor the ring, so it can come out later without disturbing the crystal.</p>',
-   spec: [['Display face', `${M.Z_DISP.toFixed(1)} mm behind the front`], ['Ring to display', '≥ 0.2 mm']]},
-  {t: 'Retainer', show: ['bezel', 'crystal', 'ring', 'display', 'retainer'], anim: 'retainer', view: 'rear',
-   b: '<p>Stick the foam strip on the back of the display rim, add the retainer and snug its four M3 screws evenly. These screws clamp the display only; the crystal is already locked in.</p>',
-   spec: [['Screws', '4 × M3 × 8 into inserts'], ['Gasket', '1.5 mm foam']]},
-  {t: 'Back cover', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover'], anim: 'cover', view: 'rear',
-   b: '<p>Wire the buttons and speaker, route the USB-C cable through the bottom notch, and close up with four countersunk M3 screws.</p>', spec: [['Screws', '4 × M3 × 8 countersunk']]},
-  {t: 'Stand', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], anim: 'stand', view: 'front',
-   b: '<p>Set the drum on the pedestal and drive two M3 × 10 screws down through the drum floor into the stand.</p>', spec: [['Screws', '2 × M3 × 10']]},
-  {t: 'Finished', show: ['bezel', 'crystal', 'ring', 'display', 'retainer', 'cover', 'stand'], view: 'side',
-   b: '<p>The dome stands about 11 mm proud of the face, like the GMW-15\'s crystal. Turn on <b>Section</b> to see the whole stack, or open the spring-finger close-up.</p>',
-   spec: [['Dome proud of face', `${M.apex.toFixed(1)} mm`], ['Drum depth', `${M.L_BODY} mm`]]}
+  {t: 'Overview', show: ALL, explode: 1, view: 'over',
+   b: '<p>Four printed parts and the crystal. No screws, no inserts, no tools.</p><ul><li>The body is one piece: back, foot and key bracket included.</li><li>Everything loads from the front, in order.</li><li>The bezel screws on by hand and stops at the seam.</li></ul>',
+   spec: [['Body', `Ø${2 * M.R_OUT} × ${M.L_BODY} mm, GMQ-100 proportions`], ['Crystal', 'Ø109.5 × 13.51 mm, 1.57 mm glass'], ['Printed fits', '0.2 mm clearance']]},
+  {t: 'Body', show: ['body'], view: 'back',
+   b: '<p>Print the body back-down, with no supports. The rolled back carries the four buttons, the 12/24 pin, the speaker and the cable slot; the GMQ foot and the bar-key bracket are part of it.</p>',
+   spec: [['Print', 'back down, 3 walls, 15 % gyroid'], ['Foot', `${M.foot_w} mm wide, 0.66 D`]]},
+  {t: 'Buttons, speaker, key', show: ['body', 'key'], anim: 'key', view: 'front',
+   b: '<p>Reach in through the front: fit the four 12 mm buttons (nuts inside), press the speaker into its ring and the 6×6 switch into its pocket, and press the 12×12 switch into the top bracket.</p><p>Push the bar key into its slot from outside until both ends click.</p>',
+   spec: [['Top key', '12×12×5 mm tactile switch'], ['Speaker', 'held by crush ribs']]},
+  {t: 'Display', show: ['body', 'key', 'display'], anim: 'display', view: 'front',
+   b: '<p>Plug in the USB-C cable (through the back slot) and the button leads, then lay the display face-up on the ledge, flex cable in the notch at the bottom. Stick the foam strip around the front of its glass rim, outside the picture.</p>',
+   spec: [['Display face', `${M.Z_DISP.toFixed(1)} mm behind the bezel`], ['Foam strip', '1.5 mm, 5 mm wide']]},
+  {t: 'Seat ring', show: ['body', 'key', 'display', 'seat'], anim: 'seat', view: 'front',
+   b: '<p>Drop the seat ring onto the foam, rib up. It just sits there: the foam under it is the only spring in the whole stack.</p>',
+   spec: [['Rib', 'continuous, r 51.0–51.5 mm']]},
+  {t: 'Crystal', show: ['body', 'key', 'display', 'seat', 'crystal'], anim: 'crystal', view: 'front',
+   b: '<p>Set the crystal on the rib, dome up. Any rim finish works: the rib touches the back of the glass and the bezel touches the front of the dome, so the spacing between them is fixed by the glass itself.</p>',
+   spec: [['Edge to plastic', '≥ 0.22 mm air'], ['Contacts', 'two full circles, no points']]},
+  {t: 'Bezel', show: ALL, anim: 'bezel', view: 'front',
+   b: '<p>Screw the bezel on by hand, about one turn, until it <b>stops at the seam</b>. That hard stop squeezes the foam 0.5 mm every time, so the crystal is cushioned and held all the way round, and the seam closes flush.</p>',
+   spec: [['Thread', '2-start, 5 mm/turn, 0.2 mm clearance'], ['Foam squeeze', '0.2–0.8 mm across glass tolerances']]},
+  {t: 'Finished', show: ALL, view: 'side',
+   b: `<p>The dome stands ${M.apex.toFixed(1)} mm proud of the bezel, like the GMW-15's crystal. Turn on <b>Section</b> to see the whole stack, or open the crystal close-up.</p><p>To clean inside the crystal, unscrew the bezel.</p>`,
+   spec: [['Dome proud of bezel', `${M.apex.toFixed(1)} mm`], ['Depth', `${M.L_BODY} mm (0.40 D)`]]}
 ];
 const LABELS = [
-  [53, M.Z_AP, 'Dome rests on the Ø106 edge: self-centring', 210, 95],
-  [54.95, M.Z_AP + 0.52, '15° seat: the glass edge never touches', 230, -20],
-  [53.6, M.ring_z, 'Pad on the rim back (1 of 14)', 20, 175],
-  [55.75, M.ring_z + 3.95, 'Stop shelf: fingers bend 0.75 mm, then stop', -230, 120],
-  [59.35, M.ring_z + 2.4, '2-start thread, 0.2 mm clearance', 170, -150],
-  [62.2, M.Z_DISP + 0.6, 'Display rests on its own shoulder', -210, -150]
+  [M.R_AP, M.Z_AP, 'Bezel lip on the dome: self-centring, all the way round', 210, 95],
+  [51.25, M.z_rib, 'Seat-ring rib on the back of the glass, all the way round', 60, 170],
+  [59.5, M.sr_bot + M.foam_c / 2, 'Foam strip: the only spring', -200, 140],
+  [61.5, M.Z_LEDGE, 'Display rests on the body ledge', -250, 30],
+  [65.4, M.seam - 2.2, 'Bezel thread, 0.2 mm clearance', -250, -70],
+  [67.8, M.seam, 'Bezel bottoms on the seam: same squeeze every time', -40, -125]
 ];
 
 let step = 0, closeUp = false, anim = null, camAnim = null, explode = 0, playTimer = null;
@@ -253,17 +244,16 @@ const stepsEl = document.getElementById('steps');
 stepsEl.innerHTML = STEPS.map((s, i) => `<button role="tab" data-i="${i}" title="${s.t}">${i + 1}</button>`).join('');
 
 function place(k, f = 1) {        // f: 1 = arrived, 0 = at entry position
-  const h = HOME[k], e = ENTRY[k === 'tool' ? 'ring' : k] || [0, 0, 0], x = EXPL[k] || [0, 0, 0], o = P[k];
+  const h = HOME[k], e = ENTRY[k] || [0, 0, 0], x = EXPL[k] || [0, 0, 0], o = P[k];
   o.position.set(h[0] + e[0] * (1 - f) + x[0] * explode, h[1] + e[1] * (1 - f) + x[1] * explode, h[2] + e[2] * (1 - f) + x[2] * explode);
-  if (k === 'ring') o.rotation.z = ringRot(e[2] * (1 - f));
-  if (k === 'tool') o.rotation.z = ringRot(e[2] * (1 - f)) + rad(360 / 14 / 2);   // prongs sit in the ring's notches
+  if (k === 'bezel') o.rotation.z = bezelRot(-e[2] * (1 - f));
 }
 function layout() {
   const s = STEPS[step];
   dispBack.visible = !closeUp;
   for (const k in P) {
-    P[k].visible = s.show.includes(k) && !(closeUp && ['retainer', 'cover', 'stand'].includes(k));
-    if (P[k].visible) place(k, anim && (anim.k === k || (k === 'tool' && anim.k === 'ring')) ? anim.f : 1);
+    P[k].visible = s.show.includes(k);
+    if (P[k].visible) place(k, anim && anim.k === k ? anim.f : 1);
   }
 }
 function flyTo(name) {
