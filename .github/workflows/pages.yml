@@ -1,0 +1,46 @@
+name: Publish GitHub Pages
+
+# https://au12.github.io/Selene/           → the web simulator (dist/index.html)
+# https://au12.github.io/Selene/assembly/  → the interactive enclosure assembly viewer (enclosure/viewer/index.html)
+# Both pages are single self-contained files, so the site is just those two files copied into place.
+
+on:
+  push:
+    branches: [main]
+    paths: ['dist/**', 'enclosure/viewer/**', 'assets/icon*', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p _site/assembly
+          cp dist/index.html _site/index.html
+          cp enclosure/viewer/index.html _site/assembly/index.html
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

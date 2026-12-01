@@ -5,6 +5,8 @@
 Moon phase arc · moon hour angle · moon times · sunrise/sunset for any date · alarm · hourly chime · 1/100 s stopwatch · demo<br>
 Astronomy from Casio's own 1989 method (“GMW-15 logic”) or modern, arc-minute positions</p>
 
+<p align="center"><b><a href="https://au12.github.io/Selene/">Try the simulator</a> · <a href="https://au12.github.io/Selene/assembly/">Interactive clock assembly</a></b></p>
+
 <p align="center"><img src="assets/screenshots/desktop.png" alt="Selene web simulator (desktop)" width="860"></p>
 
 Selene re-creates the *behaviour* of a late-80s moon-data LCD watch module — the button logic,
@@ -139,6 +141,7 @@ docker run -d --name selene -p 8087:80 --restart unless-stopped \
 
 # No server at all
 open dist/index.html            # it is fully self-contained
+# …or just use the hosted copy: https://au12.github.io/Selene/
 ```
 
 The image is built by `.github/workflows/docker.yml` for `linux/amd64` and `linux/arm64` and published to
@@ -224,9 +227,10 @@ all the way round between the bezel lip (on the dome's front face) and a continu
 face). Those two contacts are placed so the spacing between them is fixed by the glass itself, whichever way its rim
 was ground. `python selene_enclosure.py --check` prints the stack for all three rim finishes at ±0.2 mm.
 
-Interactive assembly viewer: `enclosure/viewer/index.html` steps through the build, explodes the parts and cuts a
-live section through the crystal stack. It's one self-contained file, so you can open it straight from disk or any
-host; `python enclosure/export_viewer.py` rebuilds it from `viewer/template.html` after a geometry change.
+**[Interactive assembly viewer](https://au12.github.io/Selene/assembly/)**: steps through the build, explodes the parts
+and cuts a live section through the crystal stack. The source is `enclosure/viewer/index.html`, one self-contained file
+you can also open straight from disk. `python enclosure/export_viewer.py` rebuilds it from `viewer/template.html` after
+a geometry change, and `.github/workflows/pages.yml` republishes it (with the simulator) to GitHub Pages on every push.
 
 <p align="center"><img src="assets/clock-crystal-section.png" width="760" alt="Crystal stack, section"></p>
 

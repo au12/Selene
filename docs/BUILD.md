@@ -4,6 +4,9 @@ A round desk alarm clock shaped after the Casio GMQ-100: Waveshare ESP32-P4 4" r
 a domed glass crystal and four printed parts. No screws, no inserts, no tools. Expect one evening of printing and
 under an hour of assembly.
 
+See it go together in 3D first: **[interactive assembly viewer](https://au12.github.io/Selene/assembly/)** (explode the
+parts, step through the build, cut a section through the crystal stack).
+
 ## Bill of materials
 
 | # | Part | Qty | Notes | ~Cost |
