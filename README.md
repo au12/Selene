@@ -13,7 +13,7 @@ with original faces drawn for it. The same face artwork and the same module logi
 
 | | |
 |---|---|
-| **Web simulator** (`web/`, `dist/`) | Single 210 KB offline page. Three models (Arc wristwatch, Desk clock, Noir night clock) under a domed crystal, real buttons, WebAudio piezo beeps, time machine, city presets, live sky panel, GMW-15 logic vs modern comparison and a log for readings from a real watch. Ships as a Docker image for Unraid. |
+| **Web simulator** (`web/`, `dist/`) | Single 210 KB offline page. Three models (Arc wristwatch; Desk and Noir clocks in the printed GMQ-100-style case) under a domed crystal, real buttons, WebAudio piezo beeps, time machine, city presets, live sky panel, GMW-15 logic vs modern comparison and a log for readings from a real watch. Ships as a Docker image for Unraid. |
 | **ESPHome clock** (`firmware/`, `enclosure/`) | Waveshare ESP32-P4 4" round 720×720 touch panel in a 3D-printed, GMQ-100-shaped case (four parts, no screws). Faces switch live (swipe or Home Assistant), physical SET/MODE/REV/FWD + LIGHT/SNOOZE buttons, speaker, auto-dimming, and moon/sun data published to Home Assistant. |
 
 ---
@@ -32,7 +32,8 @@ with original faces drawn for it. The same face artwork and the same module logi
 | Alarm | set alarm (hour ↔ minute with MODE) | next mode | alarm · chime · both · off | hold = test beep |
 | Stopwatch | — | back to time | split / release / reset | start / stop |
 
-`L` is the desk clocks' LIGHT/SNOOZE (EL backlight, 5-minute snooze while the alarm rings). `1`–`3` switch models.
+`L` is the desk clocks' LIGHT/SNOOZE bar key (EL backlight, 5-minute snooze while the alarm rings) and `P` their recessed
+12/24 pin on the back, which flips 24-hour time directly, as on the real clock. `1`–`3` switch models.
 Moon time cycles automatically through the moon's hour angle at **18h (-1)**, **0h (-2)**, **6h (-3)** and **12h (-4)**;
 a day with no such event shows `-:--`. Times are shown in 5-minute units, as on the original module; the side
 panel shows the exact values.

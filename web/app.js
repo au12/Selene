@@ -63,8 +63,8 @@
     { id: 'desk', label: 'Desk', sub: 'alarm clock' },
     { id: 'noir', label: 'Noir', sub: 'night clock' },
   ];
-  const BTN = { B: 'SET', C: 'MODE', D: 'REV', A: 'FWD', L: 'LIGHT' };
-  const KEYS = { B: 'B', C: 'C', D: 'D', A: 'A', L: 'L' };
+  const BTN = { B: 'SET', C: 'MODE', D: 'REV', A: 'FWD', L: 'LIGHT', P: '12/24' };
+  const KEYS = { B: 'B', C: 'C', D: 'D', A: 'A', L: 'L', P: 'P' };
 
   // ------------------------------------------------------------------ device rendering
   // A device is five stacked SVG layers that share one viewBox and sit at different depths, so tilting it
@@ -410,28 +410,46 @@ ${dialLayers(vb, face, cx, cy, Rf)}
 ${glassLayer(vb, cx, cy, Ra, { lip: ['#34373d', '#060607', '#1b1d21'], rim: 0.75, wall: 0.62, tint: 0.035, edge: 0.42, spec: 1 })}
 ${specLayer(vb, cx, cy, Ra, 1)}`;
   }
+  // The desk clocks follow the printed case (enclosure/selene_enclosure.py), itself after the Casio GMQ-100: a rolled
+  // Ø138 mm puck around the Ø107 crystal aperture (7.44 px/mm here), a flat bezel ring that rolls away at r 61.4 mm,
+  // a wide flat foot (91 mm, 3.3 mm below the circle) and the bar key (36 mm, 5.5 mm proud) on top.
   function clockLayers(face) {
-    const vb = '0 0 1000 1240', cx = 500, cy = 560, Ra = 398, Rf = 410, noir = face.id === 'noir';
-    const ring0 = noir ? ['#2b2f36', '#0b0c0f', '#3a3f48', '#08090b'] : ['#f1e3c0', '#a7864f', '#f6ead0', '#8b6b3a'];
-    const ped = noir ? ['#1b1d22', '#0a0b0d'] : ['#7a4e2f', '#3e2616'];
+    const k = 398 / 53.5, mm = (v) => +(v * k).toFixed(1);
+    const vb = '-60 -12 1120 1180', cx = 500, cy = 560, Ra = 398, Rf = 410, noir = face.id === 'noir';
+    const R = mm(69), Rflat = mm(61.38), Rch = mm(65.19), footW = mm(91), footY = cy + mm(72.3), fr = mm(6);
+    const yJ = cy + Math.sqrt(R * R - (footW / 2) ** 2);                  // where the foot's sides meet the body
+    const keyW = mm(36), keyTop = cy - R - mm(5.5), keyR = mm(3), x0 = cx - footW / 2, x1 = cx + footW / 2;
+    const C = noir
+      ? { body: ['#30343b', '#0d0e11', '#23262c', '#060708'], flat: ['#24272d', '#0b0c0e'], key: ['#2c3037', '#0c0d10'], foot: ['#16181c', '#08090b'], line: '#000', hi: 0.14 }
+      : { body: ['#f3e6c6', '#a8874f', '#ead8b0', '#7f6233'], flat: ['#e6d3a8', '#9c7c46'], key: ['#2a2c31', '#0d0e11'], foot: ['#b6935a', '#6f532a'], line: '#3d2e17', hi: 0.32 };
+    const footD = `M${n1(x0)} ${n1(yJ - fr)}L${n1(x0)} ${n1(footY - fr)}Q${n1(x0)} ${n1(footY)} ${n1(x0 + fr)} ${n1(footY)}` +
+      `L${n1(x1 - fr)} ${n1(footY)}Q${n1(x1)} ${n1(footY)} ${n1(x1)} ${n1(footY - fr)}L${n1(x1)} ${n1(yJ - fr)}` +
+      `Q${n1(x1)} ${n1(yJ - fr * 1.6)} ${n1(x1 - fr * 0.9)} ${n1(yJ - fr * 2.2)}L${n1(x0 + fr * 0.9)} ${n1(yJ - fr * 2.2)}` +
+      `Q${n1(x0)} ${n1(yJ - fr * 1.6)} ${n1(x0)} ${n1(yJ - fr)}Z`;
     return `${svgOpen('body', vb, `aria-label="Selene ${face.name} clock"`)}<defs>
 ${holeClip(cx, cy, Ra + 9)}
-<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
-<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${ring0[0]}"/><stop offset=".35" stop-color="${ring0[1]}"/><stop offset=".6" stop-color="${ring0[2]}"/><stop offset="1" stop-color="${ring0[3]}"/></linearGradient>
-<linearGradient id="ped" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ped[1]}"/><stop offset=".45" stop-color="${ped[0]}"/><stop offset="1" stop-color="${ped[1]}"/></linearGradient>
-<linearGradient id="btnTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${noir ? '#3a3f48' : '#f4e9d2'}"/><stop offset="1" stop-color="${noir ? '#121418' : '#9a7a46'}"/></linearGradient>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="20"/></filter>
+<filter id="hb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+<linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.body[0]}"/><stop offset=".4" stop-color="${C.body[1]}"/><stop offset=".62" stop-color="${C.body[2]}"/><stop offset="1" stop-color="${C.body[3]}"/></linearGradient>
+<radialGradient id="rollG" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${R}"><stop offset="${(Rflat / R).toFixed(3)}" stop-color="#fff" stop-opacity="${C.hi * 0.5}"/><stop offset="${(Rch / R).toFixed(3)}" stop-color="#fff" stop-opacity="0"/><stop offset=".965" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+<linearGradient id="flatG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.flat[0]}"/><stop offset="1" stop-color="${C.flat[1]}"/></linearGradient>
+<linearGradient id="footG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.foot[1]}"/><stop offset=".35" stop-color="${C.foot[0]}"/><stop offset="1" stop-color="${C.foot[1]}"/></linearGradient>
+<linearGradient id="btnTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.key[0]}"/><stop offset="1" stop-color="${C.key[1]}"/></linearGradient>
 </defs><g clip-path="url(#bodyHole)">
-<ellipse cx="${cx}" cy="1190" rx="330" ry="34" fill="#000" opacity=".6" filter="url(#soft)"/>
-<path d="M392 990H608L700 1168Q704 1182 690 1182H310Q296 1182 300 1168Z" fill="url(#ped)"/>
-<path d="M300 1168H700" stroke="#fff" stroke-opacity=".08" stroke-width="3"/>
-<g data-btn="L" style="--px:0px;--py:7px" role="button" aria-label="LIGHT / SNOOZE">
-<rect x="420" y="86" width="160" height="26" rx="6" fill="#0b0c0f"/>
-<g class="cap"><rect x="400" y="58" width="200" height="40" rx="14" fill="url(#btnTop)"/><rect x="412" y="62" width="176" height="8" rx="4" fill="#fff" opacity=".25"/></g>
-<rect x="380" y="40" width="240" height="80" fill="transparent"/></g>
-<circle cx="${cx}" cy="${cy}" r="474" fill="url(#ring)"/>
-<circle cx="${cx}" cy="${cy}" r="474" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="2"/>
-<circle cx="${cx}" cy="${cy}" r="440" fill="${noir ? '#060708' : '#2a2219'}"/>
-<circle cx="${cx}" cy="${cy}" r="426" fill="url(#ring)" opacity=".55"/>
+<ellipse cx="${cx}" cy="${n1(footY + 10)}" rx="${n1(footW / 2 + 70)}" ry="26" fill="#000" opacity=".55" filter="url(#soft)"/>
+<path d="${footD}" fill="url(#footG)"/>
+<path d="M${n1(x0 + fr)} ${n1(footY - 1.5)}H${n1(x1 - fr)}" stroke="#fff" stroke-opacity=".08" stroke-width="3"/>
+<g data-btn="L" style="--px:0px;--py:6px" role="button" aria-label="LIGHT / SNOOZE">
+<g class="cap"><rect x="${n1(cx - keyW / 2)}" y="${n1(keyTop)}" width="${n1(keyW)}" height="90" rx="${n1(keyR)}" fill="url(#btnTop)"/>
+<rect x="${n1(cx - keyW / 2 + 12)}" y="${n1(keyTop + 4)}" width="${n1(keyW - 24)}" height="6" rx="3" fill="#fff" opacity=".18"/></g>
+<rect x="${n1(cx - keyW / 2 - 20)}" y="${n1(keyTop - 20)}" width="${n1(keyW + 40)}" height="110" fill="transparent"/></g>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#bodyG)"/>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#rollG)"/>
+<path d="${arcD(cx, cy, (Rch + R) / 2, 196, 262)}" fill="none" stroke="#fff" stroke-opacity="${C.hi}" stroke-width="16" stroke-linecap="round" filter="url(#hb)"/>
+<circle cx="${cx}" cy="${cy}" r="${R - 1}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
+<circle cx="${cx}" cy="${cy}" r="${Rflat}" fill="url(#flatG)"/>
+<circle cx="${cx}" cy="${cy}" r="${Rflat}" fill="none" stroke="${C.line}" stroke-opacity=".35" stroke-width="1.5"/>
+<circle cx="${cx}" cy="${cy}" r="${Rflat - 2}" fill="none" stroke="#fff" stroke-opacity="${C.hi * 0.6}" stroke-width="1.2"/>
 </g></svg>
 ${dialLayers(vb, face, cx, cy, Rf)}
 ${glassLayer(vb, cx, cy, Ra, noir ? { lip: ['#23262b', '#050506', '#131518'], rim: 0.45, wall: 0.6, tint: 0.02, edge: 0.4, spec: 0.55 } : { lip: ['#4a3f2d', '#15110b', '#2c2418'], rim: 0.85, wall: 0.42, tint: 0.03, edge: 0.22, spec: 1.15 })}
@@ -482,7 +500,12 @@ ${specLayer(vb, cx, cy, Ra, noir ? 0.55 : 1.15)}`;
   function down(btn) {
     snd.init();
     if (pressed.has(btn)) return;
-    if (btn === 'L' && F.build(faceId).kind !== 'clock') return;
+    if ((btn === 'L' || btn === 'P') && F.build(faceId).kind !== 'clock') return;
+    if (btn === 'P') {   // recessed 12/24 pin on the clock's back: flips 24-hour time directly, like the firmware
+      mod.s.h24 = !mod.s.h24; mod.save(); snd.key();
+      document.querySelectorAll('[data-btn="P"]').forEach((e) => { e.classList.add('down'); setTimeout(() => e.classList.remove('down'), 160); });
+      frame(); return;
+    }
     pressed.add(btn);
     mod.press(btn, nowSim());
     document.querySelectorAll(`[data-btn="${btn}"]`).forEach((e) => e.classList.add('down'));
@@ -504,12 +527,12 @@ ${specLayer(vb, cx, cy, Ra, noir ? 0.55 : 1.15)}`;
   }
   function bindDeviceButtons() { device.querySelectorAll('[data-btn]').forEach(bindPointer); }
   function buildButtons(face) {
-    const order = face.kind === 'clock' ? ['B', 'C', 'D', 'A', 'L'] : ['B', 'C', 'D', 'A'];
+    const order = face.kind === 'clock' ? ['B', 'C', 'D', 'A', 'L', 'P'] : ['B', 'C', 'D', 'A'];
     const bar = $('#btnbar');
-    bar.innerHTML = order.map((b) => `<button class="pbtn${b === 'L' ? ' light' : ''}" data-btn="${b}"><kbd>${KEYS[b]}</kbd><b>${BTN[b]}</b><span data-hint="${b}">&nbsp;</span></button>`).join('');
+    bar.innerHTML = order.map((b) => `<button class="pbtn${b === 'L' ? ' light' : b === 'P' ? ' pin' : ''}" data-btn="${b}"><kbd>${KEYS[b]}</kbd><b>${BTN[b]}</b><span data-hint="${b}">&nbsp;</span></button>`).join('');
     bar.querySelectorAll('[data-btn]').forEach(bindPointer);
   }
-  const keymap = { b: 'B', arrowup: 'B', c: 'C', arrowdown: 'C', ' ': 'C', d: 'D', arrowleft: 'D', a: 'A', arrowright: 'A', l: 'L' };
+  const keymap = { b: 'B', arrowup: 'B', c: 'C', arrowdown: 'C', ' ': 'C', d: 'D', arrowleft: 'D', a: 'A', arrowright: 'A', l: 'L', p: 'P' };
   window.addEventListener('keydown', (e) => {
     if (e.target.closest('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -655,12 +678,13 @@ ${specLayer(vb, cx, cy, Ra, noir ? 0.55 : 1.15)}`;
   function updatePanel(now) {
     const S = mod.s, t = mod.utc(now);
     const h = mod.hints(), st = mod.status();
-    const hk = JSON.stringify(h) + st.mode;
+    const hk = JSON.stringify(h) + st.mode + S.h24;
     if (hk !== lastHints) {
       lastHints = hk;
-      const order = F.build(faceId).kind === 'clock' ? ['B', 'C', 'D', 'A', 'L'] : ['B', 'C', 'D', 'A'];
-      $('#hints').innerHTML = order.map((b) => `<b>${BTN[b]}</b><span>${h[b] || (b === 'L' ? 'Backlight' : '—')}</span>`).join('');
-      document.querySelectorAll('[data-hint]').forEach((e) => { e.textContent = h[e.dataset.hint] || (e.dataset.hint === 'L' ? 'Backlight' : '—'); });
+      const order = F.build(faceId).kind === 'clock' ? ['B', 'C', 'D', 'A', 'L', 'P'] : ['B', 'C', 'D', 'A'];
+      const fixed = { L: 'Backlight', P: mod.s.h24 ? 'Now 24 h' : 'Now 12 h' };
+      $('#hints').innerHTML = order.map((b) => `<b>${BTN[b]}</b><span>${h[b] || fixed[b] || '—'}</span>`).join('');
+      document.querySelectorAll('[data-hint]').forEach((e) => { e.textContent = h[e.dataset.hint] || fixed[e.dataset.hint] || '—'; });
       $('#modePill').textContent = { TIME: 'TIME', MOON: 'MOON TIME', SUN: 'SUNRISE·SET', ALM: 'ALARM', ST: 'STOPWATCH', 'TIME-SET': 'SET TIME', 'LOC-SET': 'SET PLACE', 'ALM-SET': 'SET ALARM' }[st.mode] || st.mode;
     }
     const il = A.illumination(t), age = A.moonAge(t);

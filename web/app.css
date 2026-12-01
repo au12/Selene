@@ -38,7 +38,7 @@ header.top .tag{font-size:11px;letter-spacing:.24em;color:var(--mute);text-trans
 .device.watch svg{max-height:calc(100vh - 150px)}
 .shadow{filter:blur(28px);opacity:.55}
 .btnbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:560px}
-.pbtn{position:relative;min-width:104px;padding:10px 14px 9px;border-radius:12px;border:1px solid #2a3850;background:linear-gradient(180deg,#1a2436,#121a28);
+.pbtn{position:relative;min-width:88px;padding:10px 12px 9px;border-radius:12px;border:1px solid #2a3850;background:linear-gradient(180deg,#1a2436,#121a28);
   box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 16px rgba(0,0,0,.35);cursor:pointer;user-select:none;touch-action:none;text-align:left;transition:transform .06s,background .2s}
 .pbtn b{display:block;font-size:12px;letter-spacing:.18em}
 .pbtn span{display:block;font-size:11px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
@@ -46,6 +46,8 @@ header.top .tag{font-size:11px;letter-spacing:.24em;color:var(--mute);text-trans
 .pbtn.down,.pbtn:active{transform:translateY(1px) scale(.985);background:linear-gradient(180deg,#141d2c,#101826)}
 .pbtn.light{border-color:#4a3c1d}
 .pbtn.light b{color:var(--gold)}
+.pbtn.pin{min-width:76px;border-style:dashed}
+.pbtn.pin b{letter-spacing:.08em}
 .hidden{display:none!important}
 
 /* clickable pushers in the device svg */
