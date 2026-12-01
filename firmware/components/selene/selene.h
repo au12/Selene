@@ -37,7 +37,13 @@ class SeleneClock : public Component {
     this->release(b);
   }
   // Touch panel: tap = light/snooze, horizontal swipe = change face.
+  // Ignored while touch is disabled (the default: the panel sits behind the domed crystal).
   void touch(bool down, int x, int y);
+  void set_touch_enabled(bool on) {
+    touch_enabled_ = on;
+    touch_down_ = false;  // drop any gesture in progress
+  }
+  bool touch_enabled() const { return touch_enabled_; }
 
   // Faces
   int face_count() const;
@@ -128,6 +134,7 @@ class SeleneClock : public Component {
   uint32_t ts_millis_{0};
   bool test_beeping_{false};
   uint32_t next_beep_{0};
+  bool touch_enabled_{false};
   bool touch_down_{false};
   int touch_x0_{0}, touch_y0_{0}, touch_x_{0}, touch_y_{0};
   uint32_t touch_t0_{0};

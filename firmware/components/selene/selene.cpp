@@ -203,6 +203,8 @@ void SeleneClock::release(char b) {
 }
 
 void SeleneClock::touch(bool down, int x, int y) {
+  if (!touch_enabled_)
+    return;
   // map panel coordinates back to face orientation
   const int S = renderer_.face() ? renderer_.face()->size : 720;
   int lx = x, ly = y;

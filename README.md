@@ -16,7 +16,7 @@ with original faces drawn for it. The same face artwork and the same module logi
 | | |
 |---|---|
 | **Web simulator** (`web/`, `dist/`) | Single 210 KB offline page. Three models (Arc wristwatch; Desk and Noir clocks in the printed GMQ-100-style case) under a domed crystal, real buttons, WebAudio piezo beeps, time machine, city presets, live sky panel, GMW-15 logic vs modern comparison and a log for readings from a real watch. Ships as a Docker image for Unraid. |
-| **ESPHome clock** (`firmware/`, `enclosure/`) | Waveshare ESP32-P4 4" round 720×720 touch panel in a 3D-printed, GMQ-100-shaped case (four parts, no screws). Faces switch live (swipe or Home Assistant), physical SET/MODE/REV/FWD + LIGHT/SNOOZE buttons, speaker, auto-dimming, and moon/sun data published to Home Assistant. |
+| **ESPHome clock** (`firmware/`, `enclosure/`) | Waveshare ESP32-P4 4" round 720×720 touch panel in a 3D-printed, GMQ-100-shaped case (four parts, no screws). Faces switch live (buttons or Home Assistant), physical SET/MODE/REV/FWD + LIGHT/SNOOZE buttons, speaker, auto-dimming, and moon/sun data published to Home Assistant. |
 
 ---
 
@@ -196,9 +196,11 @@ like a printed dial and less like a screen.
   against the JS and an independent Python transcription of the patent; choose it with the *Astronomy* select.
 - **Network time** (Home Assistant + SNTP, DST-aware). On the clock, **SET** goes straight to the location setup
   (GMT shown read-only · LO · LA with REV/FWD), since time never needs manual setting.
-- **Touch:** tap = light/snooze, horizontal swipe = next/previous face.
+- **Touch (off by default):** the panel sits behind the domed crystal, so the *Touchscreen* switch in Home Assistant
+  starts off. Off means the GT9271 isn't polled and any reading is ignored. Turned on (e.g. for a flat-lens build):
+  tap = light/snooze, horizontal swipe = next/previous face.
 - **Home Assistant:** face select, astronomy select (Modern / GMW-15 logic, for the face), alarm switch + hour/minute,
-  hourly chime, 24 h, latitude/longitude, day/night brightness + auto-dim at civil dusk, Demo / Stop alarm / Next face
+  hourly chime, 24 h, touchscreen on/off, latitude/longitude, day/night brightness + auto-dim at civil dusk, Demo / Stop alarm / Next face
   buttons, *Alarm ringing*, moon age, illumination, moon & sun elevation, moon phase, today's
   sunrise/sunset/moonrise/moonset (the sensors always use modern astronomy).
 

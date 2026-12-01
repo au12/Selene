@@ -112,5 +112,5 @@
 <path d="M200 548H495V342M495 548H560" fill="none" stroke="#9aa3ad" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="574" y="552" fill="#9aa3ad" font-size="12">GND</text>
 <text x="40" y="600" fill="#8b98ad" font-size="12.5">Rear buttons: 12 mm panel-mount momentary (SET · MODE · REV · FWD) · top: 16 mm momentary (LIGHT/SNOOZE) · 12/24: 6×6 mm tactile behind the pin hole.</text>
-<text x="40" y="620" fill="#8b98ad" font-size="12.5">Speaker → “SPK” PH2.0 header (kit speaker or any 8 Ω 1–2 W) · Power → USB-C, 5 V 2 A. Touch: tap = light/snooze, swipe = change face.</text>
+<text x="40" y="620" fill="#8b98ad" font-size="12.5">Speaker → “SPK” PH2.0 header (kit speaker or any 8 Ω 1–2 W) · Power → USB-C, 5 V 2 A. Touch is off by default (Touchscreen switch in Home Assistant).</text>
 </svg>

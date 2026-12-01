@@ -2,7 +2,8 @@
 #  Selene lunar alarm clock — ESPHome firmware
 #  Board: Waveshare ESP32-P4-WIFI6-Touch-LCD-4C (4" round IPS 720x720, GT9271 touch,
 #         ES8311 codec + NS4150B amp, ESP32-C6 Wi-Fi 6 co-processor over SDIO)
-#  Faces: Arc (watch style) · Desk (alarm clock) · Noir (night) — swipe to change
+#  Faces: Arc (watch style) · Desk (alarm clock) · Noir (night) — change with the
+#         buttons or Home Assistant (or a swipe, if the Touchscreen switch is on)
 # ─────────────────────────────────────────────────────────────────────────────
 substitutions:
   name: selene-clock
@@ -21,11 +22,22 @@ esphome:
     name: au12.selene-clock
     version: "1.0.0"
   on_boot:
-    priority: 600
-    then:
-      - light.turn_on:
-          id: backlight
-          brightness: 100%
+    - priority: 600
+      then:
+        - light.turn_on:
+            id: backlight
+            brightness: 100%
+    - priority: -100            # after setup: apply the restored Touchscreen setting (stops GT911 polling when off)
+      then:
+        - if:
+            condition:
+              switch.is_on: touch_enabled
+            then:
+              - lambda: 'id(selene_clock).set_touch_enabled(true);'
+              - component.resume: touch
+            else:
+              - lambda: 'id(selene_clock).set_touch_enabled(false);'
+              - component.suspend: touch
 
 esp32:
   variant: esp32p4
@@ -118,6 +130,8 @@ light:
     default_transition_length: 600ms
     gamma_correct: 2.2
 
+# Behind the domed crystal the glass can't register a finger, so touch is off by default
+# (see the Touchscreen switch below). Off = not polled at all, and any stray reading is ignored.
 touchscreen:
   - platform: gt911            # GT9271 (GT911-compatible); INT is not routed on this board → polled
     id: touch
@@ -179,6 +193,19 @@ switch:
     turn_on_action: [lambda: 'id(selene_clock).set_24h(true);']
     turn_off_action: [lambda: 'id(selene_clock).set_24h(false);']
   - platform: template
+    id: touch_enabled
+    name: Touchscreen
+    icon: mdi:gesture-tap
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: 'id(selene_clock).set_touch_enabled(true);'
+      - component.resume: touch
+    on_turn_off:
+      - lambda: 'id(selene_clock).set_touch_enabled(false);'
+      - component.suspend: touch
+  - platform: template
     name: Auto dim at night
     id: auto_dim
     icon: mdi:weather-night
@@ -215,11 +242,11 @@ selene:
               rtttl: !lambda 'return esphome::selene::SeleneClock::rtttl_for(sound);'
   on_light:
     - script.execute: light_boost
-  on_face_change:                 # keep Home Assistant in sync when the face is swiped on the clock
+  on_face_change:                 # keep Home Assistant in sync when the face changes on the clock
     - component.update: face_select
 
 script:
-  - id: light_boost             # LIGHT/SNOOZE or a tap on the glass: full brightness for 4 s
+  - id: light_boost             # LIGHT/SNOOZE (or a tap, with touch on): full brightness for 4 s
     mode: restart
     then:
       - light.turn_on: {id: backlight, brightness: 100%, transition_length: 120ms}

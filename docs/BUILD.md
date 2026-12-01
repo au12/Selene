@@ -106,7 +106,7 @@ Using ESPHome Builder in Home Assistant instead: copy `selene-clock.yaml` and `c
 - **Dashes on the LCD** → waiting for time; it switches to the live display once Home Assistant or SNTP answers.
 - **Boot loop right after flashing** → your P4 may be pre-production silicon. The boot log shows `chip revision: v1.x`.
   Add `engineering_sample: true` under `esp32:`.
-- **Face is rotated** → set `rotation:` (0/90/180/270). Touch gestures follow automatically.
+- **Face is rotated** → set `rotation:` (0/90/180/270). Touch gestures (if enabled) follow automatically.
 - **Too bright at night** → *Night brightness* in Home Assistant (default 12 %). *Auto dim at night* switches at civil
   dusk/dawn for your location.
 - **No sound** → the amplifier is only enabled while playing. Check the speaker is on `SPK`, then try the *Alarm*
@@ -116,9 +116,12 @@ Using ESPHome Builder in Home Assistant instead: copy `selene-clock.yaml` and `c
 
 The buttons follow the web simulator (see the table in the README). Clock-specific behaviour:
 
-- Tapping the glass or pressing LIGHT/SNOOZE boosts the backlight for 4 s. While the alarm rings, it snoozes for 5 minutes;
+- Pressing LIGHT/SNOOZE boosts the backlight for 4 s. While the alarm rings, it snoozes for 5 minutes;
   any other button stops the alarm.
-- Swiping left or right changes the face. Home Assistant stays in sync.
+- Faces change from the *Face* select or *Next face* button in Home Assistant.
+- Touch is **off by default**, because the domed crystal sits in front of the panel. The *Touchscreen* switch
+  (Home Assistant, config section) turns it on: tap = LIGHT/SNOOZE, swipe left/right = change face. While it's off,
+  the touch controller isn't polled at all. The setting survives reboots.
 - Time and time zone come from the network, so SET opens the location screen directly. GMT is shown read-only
   and follows your time zone, including DST.
 - The *Astronomy* select in Home Assistant switches what the face computes: **Modern** (accurate) or **GMW-15
