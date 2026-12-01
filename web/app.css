@@ -28,6 +28,7 @@ header.top .tag{font-size:11px;letter-spacing:.24em;color:var(--mute);text-trans
 .device .dialwin{transform:translateZ(-36px)}
 .device .segs{transform:translateZ(-35px)}
 .device .dial{transform:translateZ(-14px)}
+.device .segtop{transform:translateZ(-13px)}
 .device:not(:has(.dialwin)) .dial{transform:translateZ(-22px)}
 .device:not(:has(.dialwin)) .segs{transform:translateZ(-21px)}
 .device .glass{transform:translateZ(6px)}

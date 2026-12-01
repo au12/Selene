@@ -113,8 +113,11 @@
     // the openings cut out (a little higher), so the displays sit recessed under the dial and shift as it tilts
     const win = face.windows ? `<clipPath id="winIn"><path d="${face.windows.join('')}"/></clipPath>` +
       `<filter id="winSh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="winOut"><path clip-rule="evenodd" d="M-200 -200H1200V1200H-200Z${face.windows.join('')}"/></clipPath>` : '';
-    const by = { lcd: '', mg: '', st: '' };
-    for (const q of face.segs) by[q.cls] += `<path class="s" data-s="${q.id}" d="${q.d}"/>`;
+    // segments outside the display openings (Desk's seconds ring) are drawn above the dial, not under it
+    const by = { lcd: '', mg: '', st: '' }, top = { lcd: '', mg: '', st: '' };
+    for (const q of face.segs) (q.top && face.windows ? top : by)[q.cls] += `<path class="s" data-s="${q.id}" d="${q.d}"/>`;
+    const topSvg = top.lcd + top.mg + top.st ? `${svgOpen('segtop', vb, 'aria-hidden="true"')}<defs>${clip('segTopClip')}</defs>
+<g clip-path="url(#segTopClip)"><g ${tf} class="dyn"><g class="lcdl">${top.lcd}</g><g class="mgl">${top.mg}</g><g class="stl">${top.st}</g></g></g></svg>` : '';
     return `${svgOpen(face.windows ? 'dialwin' : 'dial', vb, 'aria-hidden="true"')}<defs>${clip('dialClip')}
 ${win}<filter id="dome" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000" color-interpolation-filters="sRGB"><feImage href="${lensMap(L.r0)}" x="0" y="0" width="1000" height="1000" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${2 * L.k}" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
 <circle cx="${cx}" cy="${cy}" r="${Rf + 30}" fill="#020203"/>
@@ -126,7 +129,7 @@ ${svgOpen('segs', vb, 'aria-hidden="true"')}<defs>${clip('segClip')}
 <filter id="lcdShadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2.2" dy="2.8" stdDeviation="1.3" flood-color="${pal.shadow}" flood-opacity="1"/></filter>
 <filter id="mgGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 .9 0 0 0  0 0 .6 0 0  0 0 0 .55 0" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="stGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b"/><feColorMatrix in="b" type="matrix" values="${pal.negative ? '1 0 0 0 0  0 .8 0 0 0  0 0 .5 0 0' : '.7 0 0 0 0  0 .85 0 0 0  0 0 1 0 0'}  0 0 0 .75 0" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<g clip-path="url(#segClip)"><g ${tf} class="dyn"><g class="lcdl">${by.lcd}</g><g class="mgl">${by.mg}</g><g class="stl">${by.st}</g></g></g></svg>`;
+<g clip-path="url(#segClip)"><g ${tf} class="dyn"><g class="lcdl">${by.lcd}</g><g class="mgl">${by.mg}</g><g class="stl">${by.st}</g></g></g></svg>${topSvg}`;
   }
 
   /** Bezel lip, the shadow it throws on the dial, and the edge of the domed crystal. Ra = aperture radius. */
@@ -415,7 +418,8 @@ ${specLayer(vb, cx, cy, Ra, 1)}`;
   // a wide flat foot (91 mm, 3.3 mm below the circle) and the bar key (36 mm, 5.5 mm proud) on top.
   function clockLayers(face) {
     const k = 398 / 53.5, mm = (v) => +(v * k).toFixed(1);
-    const vb = '-60 -12 1120 1180', cx = 500, cy = 560, Ra = 398, Rf = 410, noir = face.id === 'noir';
+    const vb = '-60 -12 1120 1180', cx = 500, cy = 560, Ra = 398, Rf = mm(50.75),  // aperture Ø107, display active area Ø101.5 (the whole dial shows)
+          noir = face.id === 'noir';
     const R = mm(69), Rflat = mm(61.38), Rch = mm(65.19), footW = mm(91), footY = cy + mm(72.3), fr = mm(6);
     const yJ = cy + Math.sqrt(R * R - (footW / 2) ** 2);                  // where the foot's sides meet the body
     const keyW = mm(36), keyTop = cy - R - mm(5.5), keyR = mm(3), x0 = cx - footW / 2, x1 = cx + footW / 2;
@@ -472,7 +476,7 @@ ${specLayer(vb, cx, cy, Ra, noir ? 0.55 : 1.15)}`;
     st.textContent = `.lcd{--g:${pal.lcdGhost}} .mg{--g:${pal.mgGhost}} .st{--g:${pal.stGhost}} .dyn .lcdl .s{fill:${pal.lcdOn}} .dyn .mgl .s{fill:${pal.mgOn}} .dyn .stl .s{fill:${pal.stOn}}`;
     device.querySelector('.dial').prepend(st.cloneNode(true)); deviceSvg.prepend(st);
     segEls = new Map();
-    deviceSvg.querySelectorAll('[data-s]').forEach((el) => segEls.set(el.dataset.s, el));
+    device.querySelectorAll('.segs [data-s], .segtop [data-s]').forEach((el) => segEls.set(el.dataset.s, el));
     lit = new Set();
     applyOpts();
     buildButtons(face);

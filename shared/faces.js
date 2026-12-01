@@ -318,12 +318,11 @@
 
   const segPaths = (segs) => segs.map((s) => `<path class="s ${s.cls}" data-s="${s.id}" d="${s.d}"/>`).join('');
 
-  // ================================================================ FACE: ARC (wristwatch dial)
-  function buildArc(opt = {}) {
-    const C = { // palette
-      dial0: '#26272a', dial1: '#121315', ink: '#e9edf2', silver: '#a7afba', gold: '#d9b86c', yellow: '#e9c23a', blue: '#6aa6f0', line: '#c9a54a',
-      lcd0: '#cfd4c3', lcd1: '#c1c6b4',
-    };
+  // ================================================================ MOON-GRAPH DIAL (Arc · Desk · Noir)
+  // One dial construction, after the GMW-15 / GMQ-100: an organic moon panel over a low-poly line-art peak, the time
+  // display below it, a minute track and the print. The variants differ only in palette, print and the minute track.
+  function buildMoonDial(V, opt = {}) {
+    const C = V.C, id = V.id;
     // moon panel: as wide as the time display below it, with a low arched top
     const W = { cx: 500, cy: 474, R: 350, top: 190 };
     // soft, pebble-like outline: the top is half a superellipse (rounder shoulders than an arch), the base has wide corners
@@ -386,10 +385,16 @@
       const a = i * 2 * RAD;
       burst += `M${f1(500 + 70 * Math.cos(a))} ${f1(500 + 70 * Math.sin(a))}L${f1(500 + 492 * Math.cos(a))} ${f1(500 + 492 * Math.sin(a))}`;
     }
-    let ticks = '', ticks5 = '';
+    let ticks = '', ticks5 = '', dots = '';
+    const ring = [];
     for (let i = 0; i < 60; i++) {
-      const a = (i * 6 - 90) * RAD, c = Math.cos(a), s = Math.sin(a);
-      if (i % 5 === 0) ticks5 += `M${f1(500 + 455 * c)} ${f1(500 + 455 * s)}L${f1(500 + 474 * c)} ${f1(500 + 474 * s)}`;
+      const a = (i * 6 - 90) * RAD, c = Math.cos(a), s = Math.sin(a), nx = -s, ny = c;
+      if (V.secondsRing) { // q0..q59: gold LCD ticks on the minute track, longer at the five-minute marks
+        const r0 = i % 5 === 0 ? 450 : 458, r1 = 474, hw = i % 5 === 0 ? 3.4 : 2.4;
+        ring.push({ id: 'q' + i, cls: 'mg', top: true, d: P([[500 + r0 * c + nx * hw, 500 + r0 * s + ny * hw], [500 + r1 * c + nx * hw, 500 + r1 * s + ny * hw],
+          [500 + r1 * c - nx * hw, 500 + r1 * s - ny * hw], [500 + r0 * c - nx * hw, 500 + r0 * s - ny * hw]]) });
+        if (i % 5 === 0) dots += circleD(500 + 486 * c, 500 + 486 * s, i % 15 === 0 ? 4.2 : 3);
+      } else if (i % 5 === 0) ticks5 += `M${f1(500 + 455 * c)} ${f1(500 + 455 * s)}L${f1(500 + 474 * c)} ${f1(500 + 474 * s)}`;
       else ticks += `M${f1(500 + 464 * c)} ${f1(500 + 464 * s)}L${f1(500 + 474 * c)} ${f1(500 + 474 * s)}`;
     }
     // hour-angle printed track: a pip under each marker position
@@ -481,29 +486,31 @@
     };
     const svg = `
 <defs>
-  <radialGradient id="arcDial" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${C.dial0}"/><stop offset="1" stop-color="${C.dial1}"/></radialGradient>
-  <linearGradient id="arcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010203"/><stop offset=".7" stop-color="#04070c"/><stop offset="1" stop-color="#0b1524"/></linearGradient>
-  <linearGradient id="arcLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.lcd0}"/><stop offset="1" stop-color="${C.lcd1}"/></linearGradient>
-  <clipPath id="arcPanel"><path d="${domeD}"/></clipPath>
-  <linearGradient id="arcGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="${id}Dial" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${C.dial0}"/><stop offset="1" stop-color="${C.dial1}"/></radialGradient>
+  <linearGradient id="${id}Sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010203"/><stop offset=".7" stop-color="#04070c"/><stop offset="1" stop-color="#0b1524"/></linearGradient>
+  <linearGradient id="${id}Lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.lcd0}"/><stop offset="1" stop-color="${C.lcd1}"/></linearGradient>
+  <clipPath id="${id}Panel"><path d="${domeD}"/></clipPath>
+  <linearGradient id="${id}Glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${V.glass}"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>
-<circle cx="500" cy="500" r="500" fill="url(#arcDial)"/>
-<path d="${burst}" stroke="#fff" stroke-opacity=".028" stroke-width="1.4"/>
-<path d="${ticks}" stroke="${C.silver}" stroke-opacity=".55" stroke-width="1.8"/>
-<path d="${ticks5}" stroke="${C.ink}" stroke-opacity=".85" stroke-width="3.6"/>
+<circle cx="500" cy="500" r="500" fill="url(#${id}Dial)"/>
+<path d="${burst}" stroke="#fff" stroke-opacity="${V.burst}" stroke-width="1.4"/>
+${ticks ? `<path d="${ticks}" stroke="${C.silver}" stroke-opacity="${V.tickOp[0]}" stroke-width="1.8"/>` : ''}
+${ticks5 ? `<path d="${ticks5}" stroke="${C.ink}" stroke-opacity="${V.tickOp[1]}" stroke-width="3.6"/>` : ''}
+${dots ? `<path d="${dots}" fill="${C.gold}" opacity=".9"/>` : ''}
 <circle cx="500" cy="500" r="480" fill="none" stroke="${C.silver}" stroke-opacity=".35" stroke-width="1.5"/>
+${ring.length ? `<g class="mgl">${segPaths(ring)}</g>` : ''}
 ${opt.classic
     // classic print: heavy sans name over a gold serif line, in the manner of an early-'90s digital dial
     ? text('labelB', 'SELENE', 500, 124, 35, { align: 'middle', track: 0.03, attrs: `fill="${C.ink}"` }) +
-      `<g transform="translate(500 0) skewX(-9) translate(-500 0)">${text('serif', 'LUNAR ARC', 500 + 167 * 0.158, 167, 22, { align: 'middle', track: 0.07, attrs: `fill="${C.yellow}"` })}</g>`
+      `<g transform="translate(500 0) skewX(-9) translate(-500 0)">${text('serif', V.model, 500 + 167 * 0.158, 167, 22, { align: 'middle', track: 0.07, attrs: `fill="${C.yellow}"` })}</g>`
     : text('brand', 'SELENE', 500, 122, 37, { align: 'middle', track: 0.2, attrs: `fill="${C.ink}"` }) +
-      text('label', 'LUNAR ARC', 500, 162, 15, { align: 'middle', track: 0.42, attrs: `fill="${C.gold}"` })}
+      text('label', V.model, 500, 162, 15, { align: 'middle', track: 0.42, attrs: `fill="${C.gold}"` })}
 <path d="${domeD}" fill="#030304"/>
 <g fill="${C.line}" opacity=".7">${starSvg}</g>
-<g clip-path="url(#arcPanel)">
+<g clip-path="url(#${id}Panel)">
 <path d="${ridgeD}V${W.cy + 40}H${W.cx - W.R}Z" fill="#030304"/>
-<clipPath id="arcMount"><path d="${ridgeD}V${W.cy}H${W.cx - W.R}Z"/></clipPath>
-<g clip-path="url(#arcMount)"><g fill="${C.line}">${rock.fills}</g>
+<clipPath id="${id}Mount"><path d="${ridgeD}V${W.cy}H${W.cx - W.R}Z"/></clipPath>
+<g clip-path="url(#${id}Mount)"><g fill="${C.line}">${rock.fills}</g>
 <path d="${rock.edges}" fill="none" stroke="${C.line}" stroke-opacity=".2" stroke-width=".9" stroke-linecap="round"/></g>
 <path d="${ridgeD}" fill="none" stroke="${C.line}" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="M${W.cx - W.R} ${W.cy}H${W.cx + W.R}" stroke="${C.line}" stroke-width="1.6"/></g>
@@ -515,178 +522,59 @@ ${text('labelB', 'W', W.cx + EW, W.cy - 7, 15, { align: 'middle', attrs: `fill="
 <g class="mgl">${segPaths(mg)}</g>
 <path d="${lcdD(9)}" fill="#05080e"/>
 <path d="${lcdD(9)}" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="1.6"/>
-<path class="lcdbg" d="${lcdD(0)}" fill="url(#arcLcd)"/>
-<path class="el" d="${lcdD(0)}" fill="#6fe3cf" opacity="0"/>
+<path class="lcdbg" d="${lcdD(0)}" fill="url(#${id}Lcd)"/>
+<path class="el" d="${lcdD(0)}" fill="${V.el}" opacity="0"/>
 <g class="lcdl">${segPaths(lcd)}</g>
-<path class="glass" d="${lcdD(0)}" fill="url(#arcGlass)" pointer-events="none"/>
-${(() => { // dial print under the display, the same in both modes: yellow spec line, blue function line, small origin mark
-    const F = 'spec', cap = 19, big = 24, tr = 0.02, sz = (c) => c / GLYPHS[F].capH * 1000,
-      wW = textWidth(F, 'WATER ', sz(cap), tr), w5 = textWidth(F, '50M ', sz(big), tr), wR = textWidth(F, 'RESIST', sz(cap), tr),
-      x0 = 500 - (wW + w5 + wR) / 2, y = 853, yA = `fill="${C.yellow}"`;
-    return text(F, 'WATER', x0, y, cap, { track: tr, attrs: yA }) + text(F, '50M', x0 + wW, y, big, { track: tr, attrs: yA }) +
-      text(F, 'RESIST', x0 + wW + w5, y, cap, { track: tr, attrs: yA }) +
-      text('specM', 'ALARM CHRONO', 500, 890, 15, { align: 'middle', track: 0.04, attrs: `fill="${C.blue}"` }) +
-      text('specM', 'JAPAN U', 500, 937, 9, { align: 'middle', track: 0.08, attrs: `fill="${C.silver}" opacity=".9"` });
-  })()}
-${btn('SET', 214, true, -1)}${btn('MODE', 146, false, 1)}${btn('REV', -34, true, 1)}${btn('FWD', 34, false, -1)}
+<path class="glass" d="${lcdD(0)}" fill="url(#${id}Glass)" pointer-events="none"/>
+${V.print(C)}
+${V.pushers ? btn('SET', 214, true, -1) + btn('MODE', 146, false, 1) + btn('REV', -34, true, 1) + btn('FWD', 34, false, -1) : ''}
 `;
-    return { id: 'arc', name: 'Arc', svg, segs: mg.concat(lcd), palette: {
-      lcdOn: '#161b18', lcdGhost: opt.classic ? 'rgba(22,27,24,.062)' : 'rgba(22,27,24,.036)', mgOn: '#f1c862', mgGhost: 'rgba(241,200,98,.014)',
-      stOn: '#ecc75e', stGhost: 'rgba(236,199,94,.02)',
-      shadow: 'rgba(28,34,30,.32)', glow: 'rgba(255,214,120,.55)', negative: false,
-      el: '#7fe7d2' }, lcdBox, kind: 'watch',
+    return { id, name: V.name, svg, segs: mg.concat(lcd, ring), palette: V.palette(opt), lcdBox, kind: V.kind,
       // the two display openings, for the simulator's depth layers (the dial floats a little above what's behind them)
       windows: [domeD, lcdD(4)] };
   }
 
-  // ================================================================ FACE: DESK (alarm clock dial)
-  function buildDesk(opt = {}) {
-    const C = { dial0: '#f6f1e6', dial1: '#e3dac6', ink: '#1f2329', brass: '#9c7a43', silver: '#6c737d',
-      lcd0: '#d3d8c7', lcd1: '#c5cab8' };
-    const Wn = { cx: 500, cy: 452, rx: 268, ry: 214, bottom: 470 };
-    const G = { cx: 500, cy: 440, rx: 192, ry: 150, mr: 26, a0: 162, astep: 18,
-      hr0: 0, hr1: 0, hw: 0, hdot: 5.4, hrx: () => 236, hry: () => 186, hcy: 452,
-      sex: 270, swx: 730, sy: 452, sr: 11,
-      nadir: { x: 500, y: 459, s: 6 }, starSeed: 5, starGap: 33, starR: 5.2,
-      starIn: (x, y) => ((x - 500) / 224) ** 2 + ((y - 452) / 175) ** 2 < 1 && y < 420,
-      starAvoid: (x, y) => x > 622 && x < 686 && y > 380 };
-    // hour-angle pips: use elliptical ring
-    G.hr0 = 1; G.hr1 = 1;
-    const mg = moonGraph(G);
-    const L = { mx: 205, my: 538, mp: 9.2, md: 7.8, mg: 12,
-      sx: 556, sy: 538, sw: 40, sh: 63, st: 8.2, sgap: 10, sdz: 24, g: 1.5, slant: 3,
-      ly: 624, lcap: 10, ix: 726, isz: 18,
-      bx: 262, by: 638, bw: 72, bh: 106, bt: 14, bgap: 14, bcz: 25, bsgap: 18, ssw: 46, ssh: 70, sst: 9.6,
-      ix0: 200, icap: 12 };
-    const lcd = lcdBlock(L);
-    // seconds ring q0..q59 on an annular LCD strip
-    const ring = [];
-    for (let i = 0; i < 60; i++) {
-      const a = (i * 6 - 90) * RAD, c = Math.cos(a), s = Math.sin(a), nx = -s, ny = c;
-      const r0 = 423, r1 = 441, hw = i % 5 === 0 ? 3.6 : 2.6;
-      ring.push({ id: 'q' + i, cls: 'lcd', d: P([[500 + r0 * c + nx * hw, 500 + r0 * s + ny * hw], [500 + r1 * c + nx * hw, 500 + r1 * s + ny * hw], [500 + r1 * c - nx * hw, 500 + r1 * s - ny * hw], [500 + r0 * c - nx * hw, 500 + r0 * s - ny * hw]]) });
+  /** Spec line + function line + small mark under the display. */
+  function underPrint(C, spec, fn, mark) {
+    const F = 'spec', cap = 19, big = 24, tr = 0.02, sz = (c) => c / GLYPHS[F].capH * 1000;
+    let out = '';
+    if (spec === 'water') { // WATER 50M RESIST, as on the watch
+      const wW = textWidth(F, 'WATER ', sz(cap), tr), w5 = textWidth(F, '50M ', sz(big), tr), wR = textWidth(F, 'RESIST', sz(cap), tr),
+        x0 = 500 - (wW + w5 + wR) / 2, y = 853, yA = `fill="${C.yellow}"`;
+      out += text(F, 'WATER', x0, y, cap, { track: tr, attrs: yA }) + text(F, '50M', x0 + wW, y, big, { track: tr, attrs: yA }) +
+        text(F, 'RESIST', x0 + wW + w5, y, cap, { track: tr, attrs: yA });
+    } else { // MOON GRAPH in gold serif, as on the GMQ-100 clock dial
+      out += `<g transform="translate(500 0) skewX(-8) translate(-500 0)">${text('serif', 'MOON GRAPH', 500 + 856 * 0.14, 856, 25, { align: 'middle', track: 0.08, attrs: `fill="${C.yellow}"` })}</g>`;
     }
-    let ticks = '', ticks5 = '';
-    for (let i = 0; i < 60; i++) {
-      const a = (i * 6 - 90) * RAD, c = Math.cos(a), s = Math.sin(a);
-      if (i % 5 === 0) ticks5 += `M${f1(500 + 452 * c)} ${f1(500 + 452 * s)}L${f1(500 + 478 * c)} ${f1(500 + 478 * s)}`;
-      else ticks += `M${f1(500 + 462 * c)} ${f1(500 + 462 * s)}L${f1(500 + 478 * c)} ${f1(500 + 478 * s)}`;
-    }
-    const winD = `M${Wn.cx - Wn.rx} ${Wn.bottom}V${Wn.cy}A${Wn.rx} ${Wn.ry} 0 0 1 ${Wn.cx + Wn.rx} ${Wn.cy}V${Wn.bottom}Z`;
-    const inWin = (x, y) => ((x - Wn.cx) / (Wn.rx - 10)) ** 2 + ((y - Wn.cy) / (Wn.ry - 10)) ** 2 < 1 && y < Wn.cy - 20;
-    const avoid = (x, y) => {
-      const e = Math.hypot((x - Wn.cx) / 236, (y - Wn.cy) / 186);
-      if (e > 0.92 && e < 1.08) return true;
-      return mg.slice(0, 9).some((m) => (m.cx - x) ** 2 + (m.cy - y) ** 2 < 38 ** 2);
-    };
-    const starSvg = specks(42, 24, (x, y) => inWin(x, y) && !avoid(x, y), mg);
-    // hills + observatory silhouette
-    const hills = `M${Wn.cx - Wn.rx} ${Wn.bottom}V442C300 428 352 424 400 434S470 450 520 440S612 418 660 422S740 436 ${Wn.cx + Wn.rx} 438V${Wn.bottom}Z`;
-    const hills2 = `M${Wn.cx - Wn.rx} ${Wn.bottom}V456C320 448 380 452 440 458S560 452 620 454S720 458 ${Wn.cx + Wn.rx} 452V${Wn.bottom}Z`;
-    const obs = `M640 423h28v-10a14 14 0 0 0 -28 0z`;
-    const slit = `M652 399h4v14h-4z`;
-    let haTicks = '';
-    for (let k = 0; k < 13; k++) {
-      const a = (180 - k * 15) * RAD;
-      const x = Wn.cx + 236 * Math.cos(a), y = Wn.cy - 186 * Math.sin(a);
-      haTicks += circleD(x, y, 1.8);
-    }
-    const lcdBox = { x: 178, y: 512, w: 644, h: 250, r: 24 };
-    const svg = `
-<defs>
-  <radialGradient id="deskDial" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="${C.dial0}"/><stop offset="1" stop-color="${C.dial1}"/></radialGradient>
-  <linearGradient id="deskSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#091226"/><stop offset=".8" stop-color="#18294d"/><stop offset="1" stop-color="#2a3d63"/></linearGradient>
-  <linearGradient id="deskLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.lcd0}"/><stop offset="1" stop-color="${C.lcd1}"/></linearGradient>
-  <linearGradient id="deskGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-</defs>
-<circle cx="500" cy="500" r="500" fill="url(#deskDial)"/>
-<circle cx="500" cy="500" r="488" fill="none" stroke="${C.ink}" stroke-opacity=".75" stroke-width="2.2"/>
-<path d="${ticks}" stroke="${C.ink}" stroke-opacity=".7" stroke-width="2"/>
-<path d="${ticks5}" stroke="${C.ink}" stroke-width="4.6"/>
-<path d="${ringPath(500, 500, 446, 418)}" fill="#cfd3c3" fill-rule="evenodd"/>
-<path d="${ringPath(500, 500, 446, 418)}" fill="none" stroke="#8c8f86" stroke-width="1.4"/>
-<path class="glass" d="${ringPath(500, 500, 446, 418)}" fill="url(#deskGlass)" fill-rule="evenodd"/>
-${text('brand', 'SELENE', 500, 168, 30, { align: 'middle', track: 0.2, attrs: `fill="${C.ink}"` })}
-${text('label', 'LUNAR ALARM', 500, 198, 11, { align: 'middle', track: 0.46, attrs: `fill="${C.brass}"` })}
-<path d="${winD}" fill="url(#deskSky)"/>
-<g fill="#dfe7f3">${starSvg}</g>
-<path d="${haTicks}" fill="#9fb0cc" opacity=".8"/>
-<path d="${hills}" fill="#101b24"/>
-<path d="${hills2}" fill="#0a1218"/>
-<path d="${obs}" fill="#1b2732"/><path d="${slit}" fill="#060a0e"/>
-<path d="${winD}" fill="none" stroke="${C.brass}" stroke-width="3.4"/>
-${text('label', 'E', Wn.cx - Wn.rx, Wn.bottom + 20, 10, { attrs: `fill="${C.brass}"` })}
-${text('label', 'W', Wn.cx + Wn.rx, Wn.bottom + 20, 10, { align: 'end', attrs: `fill="${C.brass}"` })}
-<g class="mgl">${segPaths(mg)}</g>
-<path d="${rrect(lcdBox.x - 8, lcdBox.y - 8, lcdBox.w + 16, lcdBox.h + 16, lcdBox.r + 7)}" fill="#2a2a28"/>
-<path d="${rrect(lcdBox.x - 8, lcdBox.y - 8, lcdBox.w + 16, lcdBox.h + 16, lcdBox.r + 7)}" fill="none" stroke="${C.brass}" stroke-width="2.4"/>
-<path class="lcdbg" d="${rrect(lcdBox.x, lcdBox.y, lcdBox.w, lcdBox.h, lcdBox.r)}" fill="url(#deskLcd)"/>
-<path class="el" d="${rrect(lcdBox.x, lcdBox.y, lcdBox.w, lcdBox.h, lcdBox.r)}" fill="#74e6cf" opacity="0"/>
-<g class="lcdl">${segPaths(lcd)}${segPaths(ring)}</g>
-<path class="glass" d="${rrect(lcdBox.x, lcdBox.y, lcdBox.w, lcdBox.h, lcdBox.r)}" fill="url(#deskGlass)" pointer-events="none"/>
-${text('label', 'MOON · SUN · ALARM · CHRONO', 500, 812, 13, { align: 'middle', track: 0.22, attrs: `fill="${C.silver}"` })}
-${text('cond', 'QUARTZ', 500, 846, 10.5, { align: 'middle', track: 0.55, attrs: `fill="${C.brass}"` })}
-`;
-    return { id: 'desk', name: 'Desk', svg, segs: mg.concat(lcd, ring), palette: {
-      lcdOn: '#1a1e1b', lcdGhost: 'rgba(26,30,27,.038)', mgOn: '#f4cf6c', mgGhost: 'rgba(244,207,108,.016)',
-      stOn: '#eef3fc', stGhost: 'rgba(238,243,252,.024)',
-      shadow: 'rgba(30,34,30,.30)', glow: 'rgba(255,220,130,.5)', negative: false, el: '#8ef0d5' }, lcdBox, kind: 'clock' };
+    return out + text('specM', fn, 500, 890, 15, { align: 'middle', track: 0.04, attrs: `fill="${C.blue}"` }) +
+      text('specM', mark, 500, 937, 9, { align: 'middle', track: 0.08, attrs: `fill="${C.silver}" opacity=".9"` });
   }
 
-  // ================================================================ FACE: NOIR (night, negative LCD)
-  function buildNoir(opt = {}) {
-    const W = { cx: 500, cy: 468, R: 300 };
-    const G = { cx: 500, cy: W.cy, rx: 206, ry: 206, mr: 33, a0: 162, astep: 18,
-      hr0: 248, hr1: 266, hw: 8, hrx: (r) => r, hry: (r) => r, sex: 236, swx: 764, sy: W.cy, sr: 13,
-      nadir: { x: 500, y: W.cy + 22, s: 6.5 }, starSeed: 31, starGap: 38, starR: 5.8,
-      starIn: (x, y) => (x - W.cx) ** 2 + (y - W.cy) ** 2 < 232 ** 2 && y < W.cy - 14,
-      starAvoid: () => false };
-    const mg = moonGraph(G);
-    const L = { mx: 182, my: 546, mp: 9.8, md: 8.4, mg: 12,
-      sx: 562, sy: 546, sw: 43, sh: 67, st: 8.8, sgap: 11, sdz: 26, g: 1.7, slant: 0,
-      ly: 640, lcap: 10.5, ix: 734, isz: 19,
-      bx: 254, by: 656, bw: 74, bh: 110, bt: 14.5, bgap: 15, bcz: 26, bsgap: 20, ssw: 50, ssh: 76, sst: 10.5,
-      ix0: 176, icap: 12.5 };
-    const lcd = lcdBlock(L);
-    const inDome = (x, y) => (x - W.cx) ** 2 + (y - W.cy) ** 2 < (W.R - 10) ** 2 && y < W.cy - 12;
-    const avoid = (x, y) => {
-      const r = Math.hypot(x - W.cx, y - W.cy);
-      if (r > 236 && r < 274) return true;
-      return mg.slice(0, 9).some((m) => (m.cx - x) ** 2 + (m.cy - y) ** 2 < 46 ** 2);
-    };
-    const starSvg = specks(99, 20, (x, y) => inDome(x, y) && !avoid(x, y), mg);
-    const domeD = `M${W.cx - W.R} ${W.cy}A${W.R} ${W.R} 0 0 1 ${W.cx + W.R} ${W.cy}Z`;
-    let haScale = '';
-    for (let k = 0; k <= 12; k++) {
-      const a = (180 - k * 15) * RAD, c = Math.cos(a), s = Math.sin(a);
-      haScale += `M${f1(W.cx + 274 * c)} ${f1(W.cy - 274 * s)}L${f1(W.cx + 284 * c)} ${f1(W.cy - 284 * s)}`;
-    }
-    const lcdBox = { x: 146, y: 522, w: 708, h: 262, r: 30 };
-    const svg = `
-<defs>
-  <radialGradient id="noirDial" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#101216"/><stop offset="1" stop-color="#050607"/></radialGradient>
-  <linearGradient id="noirLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07080a"/><stop offset="1" stop-color="#030304"/></linearGradient>
-</defs>
-<circle cx="500" cy="500" r="500" fill="url(#noirDial)"/>
-<circle cx="500" cy="500" r="484" fill="none" stroke="#262b33" stroke-width="2"/>
-${text('brand', 'SELENE', 500, 142, 24, { align: 'middle', track: 0.24, attrs: 'fill="#4d5562"' })}
-<path d="${domeD}" fill="#020305"/>
-<g fill="#6d7b8f">${starSvg}</g>
-<path d="${haScale}" stroke="#3a4250" stroke-width="2"/>
-<path d="M${W.cx - W.R} ${W.cy}H${W.cx + W.R}" stroke="#39414d" stroke-width="2"/>
-<path d="${domeD}" fill="none" stroke="#232831" stroke-width="3"/>
-<g class="mgl">${segPaths(mg)}</g>
-<path d="${rrect(lcdBox.x - 6, lcdBox.y - 6, lcdBox.w + 12, lcdBox.h + 12, lcdBox.r + 5)}" fill="#101215" stroke="#262b33" stroke-width="2"/>
-<path class="lcdbg" d="${rrect(lcdBox.x, lcdBox.y, lcdBox.w, lcdBox.h, lcdBox.r)}" fill="url(#noirLcd)"/>
-<path class="el" d="${rrect(lcdBox.x, lcdBox.y, lcdBox.w, lcdBox.h, lcdBox.r)}" fill="#ff9a3c" opacity="0"/>
-<g class="lcdl">${segPaths(lcd)}</g>
-${text('label', 'MOON · SUN · ALARM', 500, 846, 12, { align: 'middle', track: 0.3, attrs: 'fill="#3b424d"' })}
-`;
-    return { id: 'noir', name: 'Noir', svg, segs: mg.concat(lcd), palette: {
-      lcdOn: '#ffb04a', lcdGhost: 'rgba(255,176,74,.028)', mgOn: '#ffbf5c', mgGhost: 'rgba(255,191,92,.012)',
-      stOn: '#ffd9a6', stGhost: 'rgba(255,217,166,.016)',
-      shadow: 'rgba(0,0,0,0)', glow: 'rgba(255,160,60,.55)', negative: true, el: '#ffb04a' }, lcdBox, kind: 'clock' };
-  }
+  const ARC_C = { dial0: '#26272a', dial1: '#121315', ink: '#e9edf2', silver: '#a7afba', gold: '#d9b86c', yellow: '#e9c23a', blue: '#6aa6f0', line: '#c9a54a',
+    lcd0: '#cfd4c3', lcd1: '#c1c6b4' };
+  const VARIANTS = {
+    // ARC: the wristwatch (all-black GMW-15), pusher labels on the rim
+    arc: { id: 'arc', name: 'Arc', model: 'LUNAR ARC', kind: 'watch', C: ARC_C, burst: '.028', tickOp: ['.55', '.85'], glass: '.16',
+      el: '#6fe3cf', pushers: true, print: (C) => underPrint(C, 'water', 'ALARM CHRONO', 'JAPAN U'),
+      palette: (opt) => ({ lcdOn: '#161b18', lcdGhost: opt.classic ? 'rgba(22,27,24,.062)' : 'rgba(22,27,24,.036)', mgOn: '#f1c862', mgGhost: 'rgba(241,200,98,.014)',
+        stOn: '#ecc75e', stGhost: 'rgba(236,199,94,.02)', shadow: 'rgba(28,34,30,.32)', glow: 'rgba(255,214,120,.55)', negative: false, el: '#7fe7d2' }) },
+    // DESK: the GMQ-100 clock dial in the same style; gold LCD seconds ring on the minute track, MOON GRAPH under the display
+    desk: { id: 'desk', name: 'Desk', model: 'LUNAR ALARM', kind: 'clock', secondsRing: true,
+      C: { ...ARC_C, dial0: '#232426', dial1: '#0f1012' }, burst: '.022', tickOp: ['.55', '.85'], glass: '.16',
+      el: '#6fe3cf', pushers: false, print: (C) => underPrint(C, 'moongraph', 'ALARM CHRONO', 'QUARTZ'),
+      palette: (opt) => ({ lcdOn: '#161b18', lcdGhost: opt.classic ? 'rgba(22,27,24,.062)' : 'rgba(22,27,24,.036)', mgOn: '#f1c862', mgGhost: 'rgba(241,200,98,.025)',
+        stOn: '#ecc75e', stGhost: 'rgba(236,199,94,.02)', shadow: 'rgba(28,34,30,.32)', glow: 'rgba(255,214,120,.55)', negative: false, el: '#7fe7d2' }) },
+    // NOIR: the same clock dial at night: near-black, dimmed amber print, negative amber LCD
+    noir: { id: 'noir', name: 'Noir', model: 'LUNAR NIGHT', kind: 'clock',
+      C: { dial0: '#121316', dial1: '#050607', ink: '#6b7380', silver: '#4a515c', gold: '#9a6f33', yellow: '#b07a30', blue: '#56657a', line: '#8f6326',
+        lcd0: '#0a0b0d', lcd1: '#040405' }, burst: '.012', tickOp: ['.5', '.75'], glass: '.05',
+      el: '#ff9a3c', pushers: false, print: (C) => underPrint(C, 'moongraph', 'ALARM CHRONO', 'QUARTZ'),
+      palette: () => ({ lcdOn: '#ffb04a', lcdGhost: 'rgba(255,176,74,.03)', mgOn: '#ffbf5c', mgGhost: 'rgba(255,191,92,.012)',
+        stOn: '#ffd9a6', stGhost: 'rgba(255,217,166,.016)', shadow: 'rgba(0,0,0,0)', glow: 'rgba(255,160,60,.55)', negative: true, el: '#ffb04a' }) },
+  };
+  const buildArc = (opt) => buildMoonDial(VARIANTS.arc, opt);
+  const buildDesk = (opt) => buildMoonDial(VARIANTS.desk, opt);
+  const buildNoir = (opt) => buildMoonDial(VARIANTS.noir, opt);
 
   const BUILDERS = { arc: buildArc, desk: buildDesk, noir: buildNoir };
   const cache = {};

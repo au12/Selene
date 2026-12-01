@@ -1,6 +1,6 @@
 """Build the interactive assembly viewer: viewer/index.html from viewer/template.html.
 
-    python export_viewer.py          # run after any geometry change (make enclosure does)
+    python export_viewer.py [face]   # run after any geometry change (make enclosure does); face = desk (default) | noir | arc
 
 Every mesh, the crystal profile and the face image are inlined, so the page is one self-contained file that works
 from any host, a sandboxed frame or file:// (only Three.js comes from a CDN, as classic scripts). Meshes are welded,
@@ -20,7 +20,7 @@ import selene_enclosure as S
 
 HERE = Path(__file__).parent
 VIEWER = HERE / "viewer"
-FACE = HERE.parent / "assets" / "face-arc.png"
+ASSETS = HERE.parent / "assets"
 
 
 def mesh_json(wp, tol=0.04, ang=0.2):
@@ -35,7 +35,7 @@ def mesh_json(wp, tol=0.04, ang=0.2):
                 pos=base64.b64encode(uq.astype(np.int16).tobytes()).decode(), idx=base64.b64encode(idx.tobytes()).decode())
 
 
-def main():
+def main(face="desk", out=None):
     meshes = {"body": mesh_json(S.body(), 0.05, 0.25), "bezel": mesh_json(S.bezel(), 0.03, 0.15),
               "seat_ring": mesh_json(S.seat_ring(), 0.02, 0.15), "key": mesh_json(S.key(), 0.02, 0.2)}
     g = S._G[S.LENS_EDGE]
@@ -53,15 +53,17 @@ def main():
                 lead=S.THREAD_P * S.THREAD_STARTS, thread_l=S.THREAD_L, apex=-za, foot_y=-(S.R_OUT + S.FOOT_DROP),
                 foot_w=S.FOOT_W, cut_deg=90.0)
     buf = BytesIO()
-    Image.open(FACE).convert("RGB").save(buf, "JPEG", quality=88)
+    Image.open(ASSETS / f"face-{face}.png").convert("RGB").save(buf, "JPEG", quality=88)
     data = dict(meta={k: round(v, 3) for k, v in meta.items()}, crystal=[[round(r, 3), round(z, 3)] for r, z in pts],
                 meshes=meshes, face=base64.b64encode(buf.getvalue()).decode())
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     page = (VIEWER / "template.html").read_text()
     page = page.replace("<body>\n", '<body>\n<script type="application/json" id="selene-data">' + blob + "</script>\n", 1)
-    (VIEWER / "index.html").write_text(page)
-    print(f"viewer → {VIEWER / 'index.html'} ({len(page) // 1024} KB)")
+    out = Path(out) if out else VIEWER / "index.html"
+    out.write_text(page)
+    print(f"viewer → {out} ({len(page) // 1024} KB)")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(*sys.argv[1:3])
